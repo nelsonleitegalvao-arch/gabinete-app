@@ -11,7 +11,8 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 // Botões: data-ac guarda a ação e os dados. Assim a página não precisa aceitar código dentro do HTML.
 const ac = (...a) => `data-ac="${esc(JSON.stringify(a))}"`;
 
-// ---------- cofre: o acesso e a última tela Hoje, criptografados com o PIN ----------
+// ---------- cofre: o acesso e a última tela Hoje, criptografados com a digital (ou com o PIN, onde não há digital) ----------
+const APP = 'Gabinete';
 const b64 = a => { a = new Uint8Array(a); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
 const un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64u = a => b64(a).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sorte = n => crypto.getRandomValues(new Uint8Array(n));
@@ -24,7 +25,7 @@ async function cifrar(obj, k = K) { const iv = sorte(12); return b64(iv) + '.' +
 async function decifrar(v, k = K) { const [iv, c] = v.split('.'); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(iv) }, k, un64(c)))); }
 async function guardar(nome, obj) { const k = K; if (!k) return; const v = await cifrar(obj, k); if (K === k) LS.setItem(nome, v); }
 const ler = (nome, k = K) => LS.getItem(nome) ? decifrar(LS.getItem(nome), k) : Promise.resolve(null);
-function esquecer() { ['gp_sal', 'gp_con', 'gp_hoje', 'gp_erros', 'gp_login'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
+function esquecer() { soltarDigital(digGuardada()); ['gp_sal', 'gp_dig', 'gp_con', 'gp_hoje', 'gp_erros', 'gp_login', 'gp_depois'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
 let guardado = null; // rascunhos durante o bloqueio, criptografados e só na memória
 function limpar() {
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; rascunho = {}; adiado = {}; pend = {}; ids = {};
@@ -32,6 +33,36 @@ function limpar() {
   document.body.classList.remove('com-folha'); $('folha').innerHTML = ''; $('msg').className = 'msg'; $('msg').textContent = '';
   ['hoje', 'contato', 'oracao', 'chamadas', 'ideias', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
   ['fRes', 'fFicha', 'eRes'].forEach(p => { $(p).innerHTML = ''; }); $('fBusca').value = $('eBusca').value = '';
+}
+
+// ---------- digital: a chave do cofre sai do próprio celular, só depois da digital (ou do bloqueio de tela) ----------
+async function temDigital() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
+const semDigital = () => Object.assign(new Error('Este aparelho não libera a digital para o app.'), { sem: true });
+const erroDigital = e => e.name === 'NotAllowedError' ? 'A digital não foi confirmada. Toque para tentar de novo.' : e.sem || e.rede || e.cod ? e.message : 'Não consegui usar a digital. Tente de novo.';
+async function criarDigital() {
+  const sal = sorte(32), c = await navigator.credentials.create({ publicKey: { challenge: sorte(32), rp: { id: location.hostname, name: APP }, user: { id: sorte(16), name: APP, displayName: APP }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 60000,
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' }, extensions: { prf: { eval: { first: sal } } } } });
+  const d = { id: b64(c.rawId), sal: b64(sal) }, p = c.getClientExtensionResults().prf;
+  if (!p || !(p.enabled || p.results)) { soltarDigital(d); throw semDigital(); }
+  return d;
+}
+let abDig = null;
+async function lerDigital(d) {
+  if (abDig) abDig.abort(); const ab = abDig = new AbortController();
+  const c = await navigator.credentials.get({ signal: ab.signal, publicKey: { challenge: sorte(32), rpId: location.hostname, timeout: 60000, userVerification: 'required', allowCredentials: [{ type: 'public-key', id: un64(d.id), transports: ['internal'] }], extensions: { prf: { eval: { first: un64(d.sal) } } } } });
+  const p = c.getClientExtensionResults().prf; if (!p || !p.results || !p.results.first) throw semDigital();
+  const m = await crypto.subtle.importKey('raw', p.results.first, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: un64(d.sal), info: new TextEncoder().encode('gp-cofre') }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+const digGuardada = () => { try { return JSON.parse(LS.getItem('gp_dig')); } catch { return null; } };
+// Avisa o gerenciador de senhas do celular que esta chave não serve mais.
+function soltarDigital(d) { try { if (d && PublicKeyCredential.signalUnknownCredential) PublicKeyCredential.signalUnknownCredential({ rpId: location.hostname, credentialId: b64(un64(d.id)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }).catch(() => { }); } catch { } }
+// Troca a chave do cofre: prepara tudo antes e grava de uma vez.
+async function trocarCofre(k, c, marca) {
+  const h = K ? await ler('gp_hoje').catch(() => null) : null, r = K && guardado ? await decifrar(guardado).catch(() => null) : null, velha = digGuardada();
+  const v = { gp_con: await cifrar(c, k), ...(h ? { gp_hoje: await cifrar(h, k) } : {}), ...marca }; if (r) guardado = await cifrar(r, k);
+  ['gp_sal', 'gp_dig', 'gp_hoje', 'gp_erros'].forEach(n => LS.removeItem(n)); Object.keys(v).forEach(n => LS.setItem(n, v[n]));
+  K = k; con = c; if (velha) soltarDigital(velha);
 }
 
 // ---------- entrar ----------
@@ -57,9 +88,35 @@ async function voltaDoGoogle(q) {
   tranca('<h1>Gabinete</h1><p>Confirmando a entrada…</p>');
   try {
     const s = await pedir({ fn: 'entrar', code: q.get('code'), ver: l.ver, nonce: l.nonce });
-    if (LS.getItem('gp_sal') && LS.getItem('gp_con')) telaPin(s); else telaCriarPin(s);
+    if (temCofre()) telaAbrir(s); else if (await temDigital()) telaNovaDigital(s, entrar); else telaCriarPin(s);
   } catch (e) { telaLogin(e.message); }
 }
+const temCofre = () => !!(LS.getItem('gp_con') && (LS.getItem('gp_sal') || digGuardada()));
+const telaAbrir = nova => digGuardada() ? telaDigital(nova) : telaPin(nova);
+function telaNovaDigital(c, fim, nao) {
+  let d = null, k = null;
+  tranca(`<h1>Abrir com a digital</h1><p>O celular vai pedir a digital duas vezes: uma para criar o acesso e outra para conferir.</p><button id="dg">Usar a digital</button>${ER}<button class="lv" id="nao">${nao ? 'Agora não' : 'Usar um PIN'}</button>`);
+  const b = $('dg'); $('nao').onclick = nao || (() => telaCriarPin(c));
+  b.onclick = async () => {
+    b.disabled = true; erroT('');
+    try { d = d || await criarDigital(); k = k || await lerDigital(d); if ($('dg') !== b) return; await trocarCofre(k, c, { gp_dig: JSON.stringify(d) }); fim(); }
+    catch (e) { if ($('dg') !== b || e.name === 'AbortError') return; b.disabled = false; if (e.sem) { soltarDigital(d); d = null; } erroT(erroDigital(e) + (e.sem ? (nao ? ' Continue com o PIN.' : ' Use um PIN.') : '')); }
+  };
+}
+function telaDigital(nova) {
+  tranca(`<h1>Gabinete</h1><p>Use a digital para abrir.</p><button id="dg">Abrir com a digital</button>${ER}<button class="lv" id="esq">Não consigo abrir</button>`);
+  const b = $('dg'), vai = async so => {
+    b.disabled = true; erroT('');
+    try {
+      const k = await lerDigital(digGuardada()), c = await ler('gp_con', k); if ($('dg') !== b) return;
+      K = k; con = nova || c; if (nova) await guardar('gp_con', nova);
+      if (con.ate < Date.now()) { limpar(); return telaLogin('Já faz 30 dias. Entre de novo com o Google.'); }
+      entrar();
+    } catch (e) { if ($('dg') !== b) return; b.disabled = false; if (!so) erroT(erroDigital(e)); }
+  };
+  b.onclick = () => vai(); esqueceu(); vai(true);
+}
+function esqueceu() { $('esq').onclick = () => { if ($('esq').dataset.c) { esquecer(); telaLogin(); } else { $('esq').dataset.c = 1; $('esq').textContent = 'Toque de novo para apagar o acesso deste celular e entrar outra vez com o Google.'; } }; }
 function telaCriarPin(c, trocar) {
   tranca(`<h1>${trocar ? 'Trocar o PIN' : 'Crie um PIN de 6 números'}</h1><p>Ele será pedido sempre que o app abrir.</p>${campoPin('p1', 'PIN')}<p style="margin:14px 0 8px">Repita o PIN</p>${campoPin('p2', 'Repita o PIN')}<button id="ok2">Salvar o PIN</button>${ER}${trocar ? '<button class="lv" id="nao">Cancelar</button>' : ''}`);
   if (trocar) $('nao').onclick = destrancar;
@@ -67,10 +124,8 @@ function telaCriarPin(c, trocar) {
     const p = $('p1').value; if (!/^\d{6}$/.test(p)) return erroT('Use 6 números.');
     if (/^(\d)\1{5}$/.test(p) || '01234567890 9876543210'.includes(p)) return erroT('Escolha um PIN menos óbvio.');
     if (p !== $('p2').value) return erroT('Os dois PINs não são iguais.');
-    $('ok2').disabled = true; const sal = sorte(16), h = K ? await ler('gp_hoje').catch(() => null) : null;
-    K = await chaveDoPin(p, sal); con = c;
-    LS.removeItem('gp_hoje'); LS.setItem('gp_sal', b64(sal)); LS.setItem('gp_erros', '0'); await guardar('gp_con', c); if (h) await guardar('gp_hoje', h);
-    if (trocar) { destrancar(); aviso('PIN trocado.'); } else entrar();
+    $('ok2').disabled = true; const sal = sorte(16); await trocarCofre(await chaveDoPin(p, sal), c, { gp_sal: b64(sal), gp_erros: '0', ...(trocar ? { gp_depois: '1' } : {}) });
+    if (trocar) { destrancar(); botoesAcesso(); aviso('Agora o app abre com o PIN novo.'); } else entrar();
   };
 }
 function telaPin(nova) {
@@ -86,9 +141,10 @@ function telaPin(nova) {
     }
     LS.setItem('gp_erros', '0'); K = k; con = nova || c; if (nova) await guardar('gp_con', nova);
     if (con.ate < Date.now()) { limpar(); return telaLogin('Já faz 30 dias. Entre de novo com o Google.'); }
+    if (!LS.getItem('gp_depois') && await temDigital()) return telaNovaDigital(con, () => { entrar(); aviso('Pronto: agora o app abre com a digital.'); }, () => { LS.setItem('gp_depois', '1'); entrar(); });
     entrar();
   };
-  $('esq').onclick = () => { if ($('esq').dataset.c) { esquecer(); telaLogin(); } else { $('esq').dataset.c = 1; $('esq').textContent = 'Toque de novo para apagar o acesso deste celular e entrar outra vez com o Google.'; } };
+  esqueceu();
 }
 function destrancar() { $('tranca').classList.remove('on'); $('tranca').firstElementChild.innerHTML = ''; $('app').inert = false; }
 async function entrar() {
@@ -101,7 +157,7 @@ let saiu = 0;
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { saiu = Date.now(); return; }
   if (!K) return;
-  if (Date.now() - saiu > 5 * 60000) { const r = rascunho, k = K; limpar(); guardado = Object.keys(r).length ? await cifrar(r, k) : null; telaPin(); }
+  if (Date.now() - saiu > 5 * 60000) { const r = rascunho, k = K; limpar(); guardado = Object.keys(r).length ? await cifrar(r, k) : null; telaAbrir(); }
   else if (atual === 'hoje' && Date.now() - tHoje > 120000 && !digitando('hoje')) carregar('hoje');
 });
 const memHora = t => { const d = new Date(t), hm = dois(d.getHours()) + ':' + dois(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? 'hoje, ' + hm : dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + hm; };
@@ -158,6 +214,7 @@ const TITULOS = { hoje: 'Hoje', contato: 'Contatos', oracao: 'Oração', ficha: 
 const DE_MAIS = ['chamadas', 'enderecos', 'ideias', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
 let atual = 'hoje', pilha = [], feito = {};
 function abrir(p, raiz) {
+  if (p === 'outros') botoesAcesso();
   if (!raiz && p !== atual) pilha.push(atual);
   atual = p; const aba = DE_MAIS.includes(p) ? 'outros' : p;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.p === aba));
@@ -451,8 +508,15 @@ async function sair(todos, b) {
   b.disabled = true; try { await api(todos ? 'sairDeTodos' : 'sair', []); } catch (e) { if (e.velho) return; b.disabled = false; return aviso('Não desconectei: ' + e.message, true); }
   esquecer(); telaLogin('Desconectado.');
 }
+// Em Mais: mostra só a troca que faz sentido neste aparelho.
+async function botoesAcesso() {
+  const p = document.querySelector(`#outros [data-ac='["pin"]']`), dig = !!digGuardada(); p.textContent = dig ? 'Usar PIN no lugar da digital' : 'Trocar o PIN';
+  let b = $('bDig'); if (!b) { b = document.createElement('button'); b.id = 'bDig'; b.dataset.ac = '["digital"]'; b.textContent = 'Usar a digital'; b.style.display = 'none'; p.before(b); }
+  b.style.display = !dig && await temDigital() ? '' : 'none';
+}
+const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, pin: () => telaCriarPin(con, true) };
+const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
@@ -462,5 +526,5 @@ document.querySelectorAll('#nav button').forEach(b => { b.dataset.ac = JSON.stri
 
 if ('serviceWorker' in navigator && !CFG.teste) navigator.serviceWorker.register('sw.js').catch(() => { });
 const q = new URLSearchParams(location.search); history.replaceState(0, '', location.pathname); history.pushState(1, '');
-if (q.get('state')) voltaDoGoogle(q); else if (LS.getItem('gp_sal') && LS.getItem('gp_con')) telaPin(); else telaLogin();
+if (q.get('state')) voltaDoGoogle(q); else if (temCofre()) telaAbrir(); else telaLogin();
 }

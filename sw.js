@@ -1,5 +1,5 @@
 // Guarda só as telas do app (nunca os dados), para abrir mesmo sem internet.
-const VER = 'gp-1', ARQ = ['./', 'index.html', 'config.js', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+const VER = 'gp-2', ARQ = ['./', 'index.html', 'config.js', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VER).then(c => c.addAll(ARQ)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('gp-') && k !== VER).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
