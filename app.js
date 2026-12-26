@@ -329,7 +329,7 @@ DES.hoje = d => {
       <div class="extra" id="tfa_${i}"><label>Adiar para</label><div class="botoes" style="margin-top:0"><button ${ac('tfAdiar', i, 1)}>Amanhã</button><button ${ac('tfAdiar', i, 7)}>Em 7 dias</button></div><label for="tfd_${i}">Outro dia</label><div class="duas"><div><input type="date" id="tfd_${i}" value="${diaISO(2)}" min="${hojeISO()}"></div><div><button class="botao" style="margin-top:0;padding:10px" ${ac('tfAdiar', i, 0)}>Adiar</button></div></div></div>` : '') + '</div>';
   }).join('') || '<div class="sub">Nenhuma tarefa.</div>') + '</div>';
   let dia = null;
-  h += '<div class="cartao"><h2>Próximos 7 dias</h2>' + (d.agenda.map(a => { const cab = a.dia !== dia ? `<div class="dia">${esc(a.dia)}${hj(a.dia) ? ' · hoje' : ''}</div>` : ''; dia = a.dia; return `${cab}<div class="ev"><b>${esc(a.hora || '—')}</b><div>${esc(a.ev)}</div></div>`; }).join('') || '<div class="sub">Nada na agenda.</div>') + '</div>';
+  h += '<div class="cartao"><h2>Próximos 7 dias</h2>' + (d.agenda.map(a => { const cab = a.dia !== dia ? `<div class="dia">${esc(a.dia)}${hj(a.dia) ? ' · hoje' : ''}</div>` : ''; dia = a.dia; return `${cab}<div class="ev"><b>${esc(a.hora || '—')}</b><div style="flex:1;min-width:0">${esc(a.ev)}${a.waze ? `<div class="sub">${esc(a.end)}</div><div class="botoes">${endLinks(a)}</div>` : ''}</div></div>`; }).join('') || '<div class="sub">Nada na agenda.</div>') + '</div>';
   $('hoje').innerHTML = '<div id="hSu"></div>' + h; suHoje();
 };
 function tfFeita(i, b) { const t = tarefas[i]; if (t && confirma(b, 'Confirmar feita', true)) chamar('celTarefaFeita', [t.quem, t.tar, t.data], d => mostrar('hoje', d), b); }
