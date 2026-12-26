@@ -27,6 +27,7 @@
 </section>
 <section id="outros" class="parte">
 <div class="cartao">
+<button class="opcao" data-ac='["abrir","agenda"]'>Agenda<small>Ver, buscar e mudar qualquer evento</small></button>
 <button class="opcao" data-ac='["abrir","visitas"]'>Visitas<small>Sugestões, agenda e registro na ficha</small></button>
 <button class="opcao" data-ac='["abrir","reunioes"]'>Reuniões<small>Agendar e registrar por ministério</small></button>
 <button class="opcao" data-ac='["abrir","sumidos"]'>Quem está sumindo<small>Faltas seguidas nas turmas com chamada</small></button>
@@ -38,6 +39,7 @@
 </div>
 <div class="cartao"><h2>Este celular</h2><div class="botoes"><button data-ac='["pin"]'>Trocar o PIN</button><button class="perigo" data-ac='["sair",false]'>Desconectar</button></div><div class="botoes"><button class="perigo solto" data-ac='["sair",true]'>Desconectar todos os aparelhos</button></div></div>
 </section>
+<section id="agenda" class="parte"><div class="cartao"><label for="agQ" style="margin-top:0">Buscar evento (nome ou local)</label><input id="agQ" type="search" autocomplete="off"></div><div id="agRes"></div></section>
 <section id="visitas" class="parte"><div class="carregando">Carregando…</div></section>
 <section id="reunioes" class="parte"><div class="carregando">Carregando…</div></section>
 <section id="sumidos" class="parte"><div class="carregando">Carregando…</div></section>
