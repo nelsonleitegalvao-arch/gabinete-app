@@ -331,49 +331,59 @@ const adiada = t => { const m = /^(.*?)\s*\(adiada (\d+)x\)$/.exec(t); return m 
 const wzHref = x => (/href="([^"]+)"/.exec(endLinks(x)) || [])[1] || '#';
 const localDe = a => a.end || a.l || (a.x && a.x.l) || '';
 const semLocal = a => !localDe(a) && !!(a.x || a.ref) && !/^(PIBI|Feriados)$/i.test(a.ag || (a.x && a.x.ag) || 'PIBI');
+// O próximo compromisso com hora: o de agora, o de hoje ou o primeiro dos próximos dias.
+const ehHj = a => String(a.dia).includes(ddmm());
+const hjProx = () => { const n = agoraMin(); return hjEv.find(a => a.hora && (ehHj(a) ? fimEv(a) > n : faltaDias(a.dia) > 0)); };
 function falta(a) {
-  const i = minDe(a.hora), n = agoraMin(); if (n >= i) return 'Agora';
-  const d = i - n, h = Math.floor(d / 60), m = d % 60; return 'A seguir · em ' + (h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min');
+  if (!ehHj(a)) return faltaDias(a.dia) === 1 ? 'Amanhã' : esc(a.dia);
+  const i = minDe(a.hora), n = agoraMin(); if (n >= i) return 'Acontecendo agora';
+  const d = i - n, h = Math.floor(d / 60), m = d % 60; return 'Daqui a ' + (h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min');
 }
+const hjChave = p => p ? p.dia + p.hora + (falta(p) === 'Acontecendo agora') : '';
+const IC = { pino: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>', seta: '<svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' };
 function evLinha(a, passou) {
-  const i = hjEv.indexOf(a), [t, s] = partes(a.ev), txt = `${esc(t)}${s ? `<span class="sub">${esc(s)}</span>` : ''}${localDe(a) ? `<span class="sub">${esc(localDe(a))}</span>` : ''}`;
-  return `<div class="ev${passou ? ' foi' : ''}"><b>${esc(a.hora || '—')}</b>${a.x || a.ref ? `<button class="evb" ${ac('hjAbrir', i)}>${txt}</button>` : `<div class="evb">${txt}</div>`}${a.waze ? `<a class="wz" href="${wzHref(a)}" target="_blank" rel="noopener noreferrer" aria-label="Waze: ${esc(t)}">Waze</a>` : ''}</div>`;
+  const i = hjEv.indexOf(a), [t, s] = partes(a.ev), fer = /^Feriados$/i.test(a.ag || (a.x && a.x.ag) || '');
+  const txt = `<span class="evn">${a.hora ? `<b>${esc(a.hora)}</b> ` : ''}${esc(t)}</span>${s ? `<span class="sub">${esc(s)}</span>` : ''}${localDe(a) ? `<span class="sub">${esc(localDe(a))}</span>` : ''}`;
+  return `<div class="evl${passou ? ' foi' : ''}${fer ? ' fer' : ''}">${a.x || a.ref ? `<button class="evb" ${ac('hjAbrir', i)}>${txt}</button>` : `<div class="evb">${txt}</div>`}${a.waze ? `<a class="pil" href="${wzHref(a)}" target="_blank" rel="noopener noreferrer" aria-label="Waze: ${esc(t)}">Waze</a>` : ''}</div>`;
 }
 function tfLinha(i) {
   const t = tarefas[i], [b, n] = adiada(t.tar), minha = norm(t.quem) === norm(con.eu), d = faltaDias(t.data);
-  const sub = [minha ? '' : esc(t.quem), n ? `<span class="${n > 2 ? 'verm' : ''}">adiada ${n} ${n === 1 ? 'vez' : 'vezes'}</span>` : d < 0 ? '<span class="verm">atrasada, de ' + esc(t.data) + '</span>' : '', d > 0 ? esc(t.data) : ''].filter(Boolean).join(' · ');
-  return `<div class="tf tfl">${minha ? `<button class="tfo" aria-label="Marcar como feita: ${esc(b)}" ${ac('tfFeita', i)}></button>` : '<span class="tfo so"></span>'}<div class="tft">${esc(b)}${sub ? `<div class="sub">${sub}</div>` : ''}</div>${minha ? `<button class="tfm" aria-label="Mais opções: ${esc(b)}" ${ac('tfMenu', i)}>⋯</button>` : ''}</div>`;
+  const sub = [minha ? '' : esc(t.quem), n ? `<span class="${n > 2 ? 'verm' : ''}">adiada ${n} ${n === 1 ? 'vez' : 'vezes'}</span>` : d < 0 ? '<span class="verm">atrasada, de ' + esc(t.data) + '</span>' : '', d > 0 ? 'para ' + esc(t.data) : ''].filter(Boolean).join(', '), txt = `${esc(b)}${sub ? `<span class="sub">${sub}</span>` : ''}`;
+  if (!minha) return `<div class="tfl"><span class="tfo so"></span><div class="tft">${txt}</div></div>`;
+  return `<div class="tfl"><button class="tfo" aria-label="Marcar como feita: ${esc(b)}" ${ac('tfFeita', i)}></button><button class="tft" ${ac('tfMenu', i)}>${txt}</button>${n > 2 ? `<button class="pil" ${ac('tfMarcarDe', i)}>Marcar dia</button>` : `<button class="pil" ${ac('tfMenu', i)}>Adiar</button>`}</div>`;
 }
 DES.hoje = d => {
   hjD = d; agendas = d.agendas || []; tarefas = d.tarefas || []; hjEv = d.agenda || [];
   if (atual === 'hoje') $('abaAtual').textContent = hojeExt();
-  const n = agoraMin(), ehHoje = a => String(a.dia).includes(ddmm()), deHoje = hjEv.filter(ehHoje), prox = deHoje.find(a => a.hora && fimEv(a) > n), resto = deHoje.filter(a => a !== prox), futuros = hjEv.filter(a => !ehHoje(a) && faltaDias(a.dia) > 0);
-  let h = '';
+  const n = agoraMin(), prox = hjProx(), resto = hjEv.filter(a => ehHj(a) && a !== prox), futuros = hjEv.filter(a => faltaDias(a.dia) > 0 && a !== prox);
+  let h = '<div class="alto">';
   if (prox) {
     const i = hjEv.indexOf(prox), [t, s] = partes(prox.ev), pode = prox.x || prox.ref, l = localDe(prox);
-    h += `<div class="cartao prox"><div class="sub" id="hjFalta">${falta(prox)}</div><div class="proxt">${esc(prox.hora)} · ${esc(t)}</div>${s ? `<div class="sub">${esc(s)}</div>` : ''}${l ? `<div class="sub">${esc(l)}</div>` : semLocal(prox) ? '<div class="sub verm">Sem endereço</div>' : ''}
-      ${pode || prox.waze ? `<div class="botoes">${prox.waze ? `<a class="cheio" href="${wzHref(prox)}" target="_blank" rel="noopener noreferrer">Waze</a>` : semLocal(prox) ? `<button class="cheio" ${ac('hjLocal', i)}>Pôr endereço</button>` : ''}${pode ? `<button ${ac('hjAbrir', i)}>Mudar</button>` : ''}</div>` : ''}</div>`;
-  }
-  if (resto.length) h += `<div class="cartao"><h2>${prox ? 'Mais hoje' : 'Hoje'}</h2>${resto.map(a => evLinha(a, a.hora && fimEv(a) <= n)).join('')}</div>`;
-  else if (!prox) h += '<div class="cartao"><div class="sub">Nada na agenda de hoje.</div></div>';
+    h += `<div class="quando" id="hjFalta">${falta(prox)}</div><div class="hora">${esc(prox.hora)}</div><div class="quem">${esc(t)}</div>${s ? `<div class="onde">${esc(s)}</div>` : ''}${l ? `<div class="onde">${esc(l)}</div>` : semLocal(prox) ? '<div class="onde">Sem endereço na agenda</div>' : ''}
+      <div class="acoes">${prox.waze ? `<a class="p" href="${wzHref(prox)}" target="_blank" rel="noopener noreferrer">${IC.pino}Abrir no Waze</a>` : semLocal(prox) ? `<button class="p" ${ac('hjLocal', i)}>${IC.pino}Pôr endereço</button>` : ''}${pode ? `<button ${ac('hjAbrir', i)}>Mudar</button>` : ''}</div>`;
+  } else h += `<div class="quem">Agenda livre</div><div class="onde">Nenhum compromisso com hora marcada nos próximos dias.</div><div class="acoes"><button class="p" ${ac('novo', 'evento')}>Criar evento</button></div>`;
+  h += '</div><div class="corpo2">';
+  if (resto.length) h += `<section><h2>${prox && ehHj(prox) ? 'Também hoje' : 'Hoje'}</h2>${resto.map(a => evLinha(a, a.hora && fimEv(a) <= n)).join('')}</section>`;
   const minha = i => norm(tarefas[i].quem) === norm(con.eu), todas = tarefas.map((t, i) => i), peso = i => adiada(tarefas[i].tar)[1];
   const ja = todas.filter(i => minha(i) && faltaDias(tarefas[i].data) <= 0).sort((a, b) => peso(b) - peso(a) || a - b), depois = todas.filter(i => !ja.includes(i)).sort((a, b) => minha(b) - minha(a) || a - b);
   const mostra = hjTodas ? ja : ja.slice(0, 3), mais = todas.length - ja.slice(0, 3).length;
-  h += `<div class="cartao"><div class="lado"><h2>Para resolver</h2>${ja.length ? `<span class="sub">${ja.length}</span>` : ''}</div>${mostra.map(tfLinha).join('') || '<div class="sub">Nenhuma tarefa para hoje.</div>'}${hjTodas && depois.length ? '<div class="dia" style="padding-top:14px">Próximos dias e da equipe</div>' + depois.map(tfLinha).join('') : ''}${mais > 0 ? `<button class="botao leve" ${ac('hjMais')}>${hjTodas ? 'Mostrar menos' : 'Ver mais ' + mais}</button>` : ''}</div>`;
-  const c = d.contatos, meta = Math.max(0, c.total - c.fila);
-  if (meta) h += `<button class="cartao tudo" ${ac('abrir', 'contato')}><div class="lado"><b>Contatos de hoje</b><span class="lnk">${c.feitos >= meta ? esc(c.feitos) + ' feitos ✓' : `${esc(c.feitos)} de ${meta}`} ›</span></div><div class="barra"><i style="width:${Math.min(100, Math.round(100 * c.feitos / meta))}%"></i></div></button>`;
-  h += '<div id="hSu"></div>';
-  let dia = null;
-  h += '<div class="cartao"><h2>Próximos dias</h2>' + (futuros.map(a => { const cab = a.dia !== dia ? `<div class="dia">${faltaDias(a.dia) === 1 ? 'amanhã, ' : ''}${esc(a.dia)}</div>` : ''; dia = a.dia; return cab + evLinha(a); }).join('') || '<div class="sub">Nada na agenda.</div>') + `<button class="botao leve" ${ac('abrir', 'agenda')}>Ver a agenda inteira</button></div>`;
-  $('hoje').innerHTML = h; hjRel = prox ? prox.hora + (falta(prox) === 'Agora') : ''; suHoje();
+  h += `<section><h2>Para resolver${ja.length ? ` <span class="qt">${ja.length}</span>` : ''}</h2>${mostra.map(tfLinha).join('') || '<div class="vazio">Tudo em dia por hoje.</div>'}${hjTodas && depois.length ? '<h3>Próximos dias e da equipe</h3>' + depois.map(tfLinha).join('') : ''}${mais > 0 ? `<button class="mais" ${ac('hjMais')}>${hjTodas ? 'Mostrar menos' : `Ver mais ${mais} ${mais === 1 ? 'tarefa' : 'tarefas'}`}</button>` : ''}</section>`;
+  const c = d.contatos, meta = Math.max(0, c.total - c.fila), f = Number(c.feitos) || 0;
+  h += '<section class="pessoas">';
+  if (meta) h += `<button class="vai" ${ac('abrir', 'contato')}><span class="vt">Contatos de hoje<span class="sub">${f >= meta ? `${f} feitos, meta cumprida` : `${f} de ${meta} feitos`}</span></span>${IC.seta}<span class="passos" aria-hidden="true">${Array.from({ length: Math.min(meta, 14) }, (_, i) => `<i${i < f ? ' class="ok"' : ''}></i>`).join('')}</span></button>`;
+  h += '<div id="hSu"></div></section>';
+  const dias = []; futuros.forEach(a => { const u = dias[dias.length - 1]; if (u && u[0].dia === a.dia) u.push(a); else dias.push([a]); });
+  h += '<section><h2>Próximos dias</h2>' + (dias.map(l => { const m = /^(\S+)\s+(\d{2})/.exec(l[0].dia) || ['', l[0].dia, '']; return `<div class="dl"><div class="dn"><b>${esc(Number(m[2]) || '')}</b><span>${faltaDias(l[0].dia) === 1 ? 'amanhã' : esc(m[1])}</span></div><div class="de">${l.map(a => evLinha(a)).join('')}</div></div>`; }).join('') || '<div class="vazio">Nada mais marcado.</div>') + `<button class="mais" ${ac('abrir', 'agenda')}>Ver a agenda inteira</button></section></div>`;
+  $('hoje').innerHTML = h; hjRel = hjChave(prox); suHoje();
 };
-// O "em 1 h 12 min" anda sozinho; quando o compromisso começa ou termina, a tela se refaz.
+// O "Daqui a 1 h 12 min" anda sozinho; quando o compromisso começa ou termina, a tela se refaz.
 let hjRel = '';
 setInterval(() => {
   if (!K || atual !== 'hoje' || document.hidden || !hjD || document.body.classList.contains('com-folha') || document.querySelector('#hoje .confirmar')) return;
-  const n = agoraMin(), p = hjEv.find(a => String(a.dia).includes(ddmm()) && a.hora && fimEv(a) > n), r = p ? p.hora + (falta(p) === 'Agora') : '';
-  if (r !== hjRel) { DES.hoje(hjD); restaurar($('hoje')); } else if (p && $('hjFalta')) $('hjFalta').textContent = falta(p);
+  const p = hjProx();
+  if (hjChave(p) !== hjRel) { DES.hoje(hjD); restaurar($('hoje')); } else if (p && $('hjFalta')) $('hjFalta').textContent = falta(p);
 }, 30000);
+function tfMarcarDe(i) { tfAb = tarefas[i]; if (tfAb) tfMarcar(); }
 function hjMais() { hjTodas = !hjTodas; DES.hoje(hjD); }
 function hjLocal(i, b) { const a = hjEv[i], vai = e => { evAbrir(e); const c = $('ee5'); if (c) { c.focus(); c.scrollIntoView({ block: 'center' }); } }; if (!a) return; if (a.x) return vai(a.x); aviso('Abrindo…'); chamar('celEventoAbrir', [a.ref], vai, b); }
 function tfFeita(i, b) {
@@ -726,7 +736,7 @@ function suVelho() { feito.sumidos = feito.abertos = false; suPedi = false; }
 // Na tela Hoje: um aviso curto, lido depois que a tela já abriu. Não fica guardado no celular.
 function suHoje() {
   const c = $('hSu'); if (!c) return; const n = sumidos ? sumidos.itens.length : 0;
-  c.innerHTML = n ? `<button class="cartao tudo" ${ac('abrir', 'sumidos')}><div class="lado"><b>${plural(n, 'pessoa sumindo das aulas', 'pessoas sumindo das aulas')}</b><span class="lnk">Ver ›</span></div></button>` : '';
+  c.innerHTML = n ? `<button class="vai" ${ac('abrir', 'sumidos')}><span class="vt">${plural(n, 'pessoa sumindo das aulas', 'pessoas sumindo das aulas')}</span>${IC.seta}</button>` : '';
   if (suPedi || !K) return; suPedi = true; const v = vida;
   api('celSumidos', []).then(d => { if (v === vida && d) { sumidos = d; if ($('hSu')) suHoje(); } }).catch(() => { });
 }
@@ -893,7 +903,7 @@ async function botoesAcesso() {
 }
 const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
