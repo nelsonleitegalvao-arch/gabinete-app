@@ -112,3 +112,7 @@
   #tranca button { width:100%; min-height:54px; border:0; border-radius:14px; background:#fff; color:var(--roxo); font-size:18px; font-weight:700; margin-top:14px; }
   #tranca button.lv { background:none; color:#fff; font-size:15px; font-weight:400; text-decoration:underline; }
   #tranca .er { min-height:24px; color:#ffd0cc; margin-top:12px; }
+  /* ---------- visitas e reuniões ---------- */
+  .motivo { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .motivo .chip { margin-left:0; }
+  button.link { background:none; border:0; padding:6px 2px; color:var(--roxo); font-size:inherit; font-weight:600; text-decoration:underline; } button.link.confirmar { color:var(--verm); }
+  .sub.alerta { color:var(--verm); } #folha details summary { padding-bottom:4px; }
