@@ -270,7 +270,7 @@ const REPETIR = '<option value="">Não repete</option>' + ['Diária', 'Semanal',
 function folha(h) { $('folha').innerHTML = h; document.body.classList.add('com-folha'); $('folha').scrollTop = 0; restaurar($('folha')); }
 function fecharFolha() { document.body.classList.remove('com-folha'); }
 const op = (t, s, ...a) => `<button class="opcao" ${ac(...a)}>${t}${s ? `<small>${s}</small>` : ''}</button>`;
-function menuNovo() { folha('<h2>Novo</h2>' + op('Tarefa', 'Entra na sua lista', 'novo', 'tarefa') + op('Evento', 'Entra na agenda', 'novo', 'evento') + op('Pedido de oração', '', 'novo', 'oracao') + op('Visita', 'Agendar ou registrar', 'visOutra') + op('Reunião', 'Agendar ou registrar', 'reMenu') + op('Registro na ficha', 'Conversa, mensagem, hospital…', 'novo', 'registro') + op('Ideia', '', 'novo', 'ideia')); }
+function menuNovo() { folha('<h2>Novo</h2>' + op('Tarefa', 'Entra na sua lista', 'novo', 'tarefa') + op('Evento', 'Entra na agenda', 'novo', 'evento') + op('Pedido de oração', '', 'novo', 'oracao') + op('Visitante', 'Cadastro e lembretes', 'novo', 'visitante') + op('Visita', 'Agendar ou registrar', 'visOutra') + op('Reunião', 'Agendar ou registrar', 'reMenu') + op('Registro na ficha', 'Conversa, mensagem, hospital…', 'novo', 'registro') + op('Ideia', '', 'novo', 'ideia')); }
 function novo(t) {
   if (t === 'registro') { fecharFolha(); pilha = []; abrir('ficha', true); return $('fBusca').focus(); }
   if (t === 'ideia') { fecharFolha(); return abrir('ideias'); }
@@ -280,6 +280,9 @@ function novo(t) {
     <details style="margin-top:12px"><summary>Agenda, local e descrição</summary><label for="evn5">Agenda</label><select id="evn5" data-k="e|5"><option value="">Padrão (a sua)</option>${agendas.map(a => `<option>${esc(a)}</option>`).join('')}</select>
     <label for="evn6">Local</label><input id="evn6" data-k="e|6"><label for="evn7">Descrição</label><textarea id="evn7" data-k="e|7"></textarea><label for="evn8">Situação</label><select id="evn8" data-k="e|8"><option>Publicado</option><option>Planejado</option></select><div class="sub">Planejado = só na planilha, não vai para o Google Agenda</div></details>
     <button class="botao" ${ac('evNovo')}>Lançar evento</button>`);
+  if (t === 'visitante') folha(`<h2>Novo visitante</h2><label for="vn1">Nome</label><input id="vn1" data-k="n|1" autocomplete="off"><div class="duas"><div><label for="vn2">Telefone (opcional)</label><input id="vn2" data-k="n|2" type="tel" autocomplete="off" placeholder="19 90000-0000"></div><div><label for="vn3">Dia em que veio</label><input type="date" id="vn3" data-k="n|3" value="${hojeISO()}" max="${hojeISO()}"></div></div>
+    <label for="vn4">Quem convidou (opcional)</label><input id="vn4" data-k="n|4" autocomplete="off"><label for="vn5">Veio com (opcional)</label><input id="vn5" data-k="n|5" autocomplete="off" placeholder="Esposa, filhos…"><label for="vn6">Pedido de oração (opcional)</label><textarea id="vn6" data-k="n|6"></textarea>
+    <label for="vn7">Lembrar de mandar mensagem e de convidar</label><select id="vn7" data-k="n|7"><option value="dois">2 dias e 2 semanas depois</option><option value="msg">Só a mensagem, 2 dias depois</option><option value="">Nenhum</option></select><div id="vnR" role="alert"></div><button class="botao" id="vnOk" ${ac('vnSalvar')}>Cadastrar visitante</button>`);
   if (t === 'oracao') folha(`<h2>Novo pedido de oração</h2><label for="onNome">Nome</label><input id="onNome" data-k="o|1"><label for="onPed">Pedido</label><textarea id="onPed" data-k="o|2"></textarea><label for="onCat">Categoria</label><select id="onCat" data-k="o|3"><option value="Msg">Msg (contato, mensagem, ligação)</option><option value="PG">PG de hoje</option><option value="">Sem categoria</option></select><button class="botao" ${ac('oraNovo')}>Lançar pedido</button>`);
   const c = $('folha').querySelector('input'); if (c) c.focus();
 }
@@ -295,6 +298,22 @@ function oraNovo(b) {
   if (!$('onNome').value.trim() || !$('onPed').value.trim()) return aviso('Preencha o nome e o pedido.', true);
   chamar('celOracaoNovo', [$('onNome').value, $('onPed').value, $('onCat').value], criado('oracao', 'o|'), b);
 }
+
+// Visitante: se já houver nome ou telefone igual na planilha, mostra onde e pede confirmação.
+function vnSalvar(b) {
+  const v = i => $('vn' + i).value.trim(), sim = b.dataset.sim === v(1) + '|' + v(2); if (!v(1)) return aviso('Escreva o nome.', true); if (!v(3)) return aviso('Escolha o dia em que veio.', true);
+  chamar('celVisitanteNovo', [{ nome: v(1), tel: v(2), dia: v(3), convite: v(4), junto: v(5), pedido: v(6), lembrar: v(7), confirmar: sim }], d => {
+    if (d.repetido) { $('vnR').innerHTML = `<div class="aviso">Parece que já está na planilha: ${esc(d.repetido.join('; '))}. Se for outra pessoa, toque de novo para cadastrar.</div>`; b.dataset.sim = v(1) + '|' + v(2); b.textContent = 'É outra pessoa, cadastrar'; return; }
+    largarTudo('n|'); tHoje = 0; feito.oracao = false; vnPronto(d);
+  }, b);
+}
+document.addEventListener('input', e => { const b = $('vnOk'); if (b && b.dataset.sim && /^vn[12]$/.test(e.target.id)) { delete b.dataset.sim; b.textContent = 'Cadastrar visitante'; $('vnR').innerHTML = ''; } });
+function vnPronto(d) {
+  const t = String(d.tel || ''), zap = t.length === 11 && t[2] === '9', txt = `Olá, ${d.nome.split(' ')[0]}! Aqui é o Pr. ${con.eu}, da PIBI. Foi muito bom receber você na igreja. Se eu puder orar por você ou ajudar em algo, é só me escrever.`;
+  folha(`<h2>${esc(d.nome)}</h2><div class="sub">Já está em Congregados · ficha ${esc(d.cod)}${d.feitos.length ? ' · também criado: ' + esc(d.feitos.join(', ')) : ''}</div>${d.falhou ? `<div class="aviso">${esc(d.msg)}</div>` : ''}${zap ? `<div class="reg" style="border:0">${esc(txt)}</div>` : ''}<div class="botoes">${zap ? `<a class="cheio" href="https://wa.me/55${t}?text=${esc(encodeURIComponent(txt))}" target="_blank" rel="noopener noreferrer">Abrir no WhatsApp</a>` : ''}<button ${ac('vnFicha', d.cod)}>Abrir ficha</button><button ${ac('vnFim')}>Fechar</button></div>${zap ? '<div class="sub" style="margin-top:8px">Você ainda pode mudar o texto no WhatsApp antes de enviar.</div>' : ''}`);
+}
+function vnFicha(c) { fecharFolha(); abrirFicha(c); }
+function vnFim() { fecharFolha(); if (atual === 'hoje' || atual === 'oracao') carregar(atual); }
 
 // ---------- Hoje ----------
 let tarefas = [];
@@ -657,7 +676,7 @@ async function botoesAcesso() {
 }
 const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
