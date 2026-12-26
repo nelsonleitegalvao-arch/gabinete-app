@@ -379,7 +379,16 @@ function evAbrir(e) {
     <div class="sub">${e.dn > 1 ? `Dura ${e.dn} dias. Ao mudar o dia, continua com ${e.dn}.` : e.vira ? 'Termina no dia seguinte.' : 'Sem início = dia inteiro'}</div>
     <label for="ee5">Local</label><input id="ee5" value="${esc(e.l)}">${lk}<label for="ee6">Descrição</label><textarea id="ee6">${esc(e.ds)}</textarea>
     ${e.s ? '<label for="ee7">O que mudar</label><select id="ee7"><option value="">Só este dia</option><option value="prox">Este e os próximos</option></select>' : ''}${e.pl ? '<label for="ee8">Situação</label><select id="ee8"><option value="">Planejado</option><option value="1">Publicado</option></select><div class="sub">Publicado = vai para o Google Agenda</div>' : ''}
-    <div id="eeR" role="status"></div><button class="botao" id="eeOk" ${ac('evSalvar')}>Salvar</button>`);
+    <div id="eeR" role="status"></div><button class="botao" id="eeOk" ${ac('evSalvar')}>Salvar</button><div class="botoes"><button class="perigo solto" ${ac('evExcluir')}>Excluir evento</button></div>`);
+}
+function evExcluir(b) {
+  const e = evAb; if (!confirma(b, e.s ? 'Confirmar: excluir só este dia' : 'Confirmar: excluir')) return;
+  chamar('celEventoExcluir', [{ cal: e.cal, id: e.id, de: { t: e.t, d: e.d, h: e.h, f: e.f, l: e.l, ds: e.ds } }], evPronto, b);
+}
+function evPronto() {
+  feito.hoje = feito.visitas = feito.reunioes = false; if (atual === 'hoje') carregar('hoje');
+  if (atual === 'agenda') agCarregar(true); else feito.agenda = false;
+  fecharFolha();
 }
 function evSalvar(b) {
   const e = evAb, v = i => $('ee' + i).value.trim(), de = { t: e.t, d: e.d, h: e.h, f: e.f, l: e.l, ds: e.ds }, pa = { t: v(1), d: v(2), h: v(3), f: v(4), l: v(5), ds: v(6) };
@@ -817,7 +826,7 @@ async function botoesAcesso() {
 }
 const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
