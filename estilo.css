@@ -116,3 +116,7 @@
   .motivo { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; } .motivo .chip { margin-left:0; }
   button.link { background:none; border:0; padding:6px 2px; color:var(--roxo); font-size:inherit; font-weight:600; text-decoration:underline; } button.link.confirmar { color:var(--verm); }
   .sub.alerta { color:var(--verm); } #folha details summary { padding-bottom:4px; }
+
+.corta:not(.aberto){display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.linha{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #e6e6ef;padding:12px 2px;font:inherit;color:inherit;overflow-wrap:anywhere}
+.linha.ok{opacity:.65}.linha small{display:block;font-size:13px}

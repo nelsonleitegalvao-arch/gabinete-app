@@ -30,9 +30,9 @@ let guardado = null; // rascunhos durante o bloqueio, criptografados e só na me
 function limpar() {
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; rascunho = {}; adiado = {}; pend = {}; ids = {};
   feito = {}; tHoje = 0; pilha = []; mostrarTodos = soPG = false; ctAberto = null; oraAtual = 'lista'; ultimaBusca = '';
-  visitas = reunioes = null; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
+  visitas = reunioes = sumidos = abertos = null; suPedi = false; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
   document.body.classList.remove('com-folha'); $('folha').innerHTML = ''; $('msg').className = 'msg'; $('msg').textContent = '';
-  ['hoje', 'contato', 'oracao', 'visitas', 'reunioes', 'chamadas', 'ideias', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
+  ['hoje', 'contato', 'oracao', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'ideias', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
   ['fRes', 'fFicha', 'eRes'].forEach(p => { $(p).innerHTML = ''; }); $('fBusca').value = $('eBusca').value = '';
 }
 
@@ -164,7 +164,7 @@ document.addEventListener('visibilitychange', async () => {
 const memHora = t => { const d = new Date(t), hm = dois(d.getHours()) + ':' + dois(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? 'hoje, ' + hm : dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + hm; };
 
 // ---------- conversa com a planilha ----------
-const LEITURA = ['celHoje', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'sair', 'sairDeTodos'];
+const LEITURA = ['celHoje', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'celSumidos', 'celAbertos', 'sair', 'sairDeTodos'];
 let ids = {};
 async function pedir(corpo) {
   const ab = new AbortController(), t = setTimeout(() => ab.abort(), 70000); let o;
@@ -211,8 +211,8 @@ function aviso(t, erro) { const m = $('msg'); m.textContent = t; m.className = '
 function confirma(b, t, verde) { if (b.classList.contains('confirmar')) return true; b.classList.add('confirmar'); if (verde) b.classList.add('cv'); b.textContent = t; return false; }
 
 // ---------- navegação ----------
-const TITULOS = { hoje: 'Hoje', contato: 'Contatos', oracao: 'Oração', ficha: 'Fichas', outros: 'Mais', visitas: 'Visitas', reunioes: 'Reuniões', chamadas: 'Chamadas', enderecos: 'Endereços', ideias: 'Ideias', script: 'Rotinas da planilha' };
-const DE_MAIS = ['visitas', 'reunioes', 'chamadas', 'enderecos', 'ideias', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
+const TITULOS = { hoje: 'Hoje', contato: 'Contatos', oracao: 'Oração', ficha: 'Fichas', outros: 'Mais', visitas: 'Visitas', reunioes: 'Reuniões', sumidos: 'Quem está sumindo', abertos: 'O que ficou em aberto', chamadas: 'Chamadas', enderecos: 'Endereços', ideias: 'Ideias', script: 'Rotinas da planilha' };
+const DE_MAIS = ['visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'enderecos', 'ideias', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
 let atual = 'hoje', pilha = [], feito = {};
 function abrir(p, raiz) {
   if (p === 'outros') botoesAcesso();
@@ -224,7 +224,7 @@ function abrir(p, raiz) {
   scrollTo(0, 0);
   if (!feito[p]) carregar(p); else if (p === 'hoje' && Date.now() - tHoje > 120000) carregar(p);
 }
-const TELAS = { hoje: 'celHoje', contato: 'celContatos', oracao: 'celOracao', visitas: 'celVisitas', reunioes: 'celReunioes', chamadas: 'celChamadas', ideias: 'celIdeias', script: 'celPedidos' };
+const TELAS = { hoje: 'celHoje', contato: 'celContatos', oracao: 'celOracao', visitas: 'celVisitas', reunioes: 'celReunioes', sumidos: 'celSumidos', abertos: 'celAbertos', chamadas: 'celChamadas', ideias: 'celIdeias', script: 'celPedidos' };
 function carregar(p) {
   if (p === 'ficha') return setTimeout(() => $('fBusca').focus(), 50);
   if (p === 'enderecos') { feito[p] = true; endCarregar(desenharEnderecos); return setTimeout(() => $('eBusca').focus(), 50); }
@@ -330,7 +330,7 @@ DES.hoje = d => {
   }).join('') || '<div class="sub">Nenhuma tarefa.</div>') + '</div>';
   let dia = null;
   h += '<div class="cartao"><h2>Próximos 7 dias</h2>' + (d.agenda.map(a => { const cab = a.dia !== dia ? `<div class="dia">${esc(a.dia)}${hj(a.dia) ? ' · hoje' : ''}</div>` : ''; dia = a.dia; return `${cab}<div class="ev"><b>${esc(a.hora || '—')}</b><div>${esc(a.ev)}</div></div>`; }).join('') || '<div class="sub">Nada na agenda.</div>') + '</div>';
-  $('hoje').innerHTML = h;
+  $('hoje').innerHTML = '<div id="hSu"></div>' + h; suHoje();
 };
 function tfFeita(i, b) { const t = tarefas[i]; if (t && confirma(b, 'Confirmar feita', true)) chamar('celTarefaFeita', [t.quem, t.tar, t.data], d => mostrar('hoje', d), b); }
 function tfAdiar(i, dias, b) { const t = tarefas[i], dia = dias ? diaISO(dias) : $('tfd_' + i).value; if (!t) return; if (!dia) return aviso('Escolha o novo dia.', true); chamar('celTarefaAdiar', [t.quem, t.tar, t.data, dia], d => mostrar('hoje', d), b); }
@@ -391,11 +391,11 @@ function abrirFicha(c) {
 function desenharFicha(f) {
   ficha = f; const k = 'fr|' + esc(f.cod) + '|';
   $('fFicha').innerHTML = `<div class="cartao"><div class="nome">${esc(f.nome)}</div><div class="sub">${esc(f.cod)} · acompanha: ${esc(f.acomp || con.eu)}</div><div class="sub" style="margin-top:6px">${esc(f.info)}</div><div class="botoes">${telBotoes(f.tels)}${/^[MC]-/.test(f.cod) ? `<button ${ac('visAgendar', String(f.cod), f.nome)}>Agendar visita</button>` : ''}</div></div>
-    <div class="cartao"><h2>Novo registro</h2><textarea id="frTxt" data-k="${k}1" aria-label="Novo registro" placeholder="O que aconteceu na visita ou conversa"></textarea><label for="frTipo">Tipo</label>${f.tipos && f.tipos.length ? `<select id="frTipo" data-k="${k}2"><option value=""></option>${f.tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select>` : `<input id="frTipo" data-k="${k}2">`}<label for="frTema">Tema</label><input id="frTema" data-k="${k}3"><button class="botao" ${ac('fichaRegistrar')}>Lançar na ficha</button></div>
+    <div class="cartao"><h2>Novo registro</h2><textarea id="frTxt" data-k="${k}1" aria-label="Novo registro" placeholder="O que aconteceu na visita ou conversa"></textarea><label for="frTipo">Tipo</label>${f.tipos && f.tipos.length ? `<select id="frTipo" data-k="${k}2"><option value=""></option>${f.tipos.map(t => `<option>${esc(t)}</option>`).join('')}</select>` : `<input id="frTipo" data-k="${k}2">`}<label for="frTema">Tema</label><input id="frTema" data-k="${k}3"><label for="frComb">Ficou combinado (opcional)</label><input id="frComb" data-k="${k}4" placeholder="Aparece em O que ficou em aberto"><button class="botao" ${ac('fichaRegistrar')}>Lançar na ficha</button></div>
     <div class="cartao"><h2>Últimos registros</h2>${f.regs.map(r => `<div class="reg"><div class="sub">${esc([r.data, r.tipo, r.tema].filter(Boolean).join(' · '))}</div>${esc(r.txt)}</div>`).join('') || '<div class="sub">Sem registros.</div>'}</div>`;
   restaurar($('fFicha')); endNaFicha(f);
 }
-function fichaRegistrar(b) { const c = ficha.cod, t = $('frTxt').value; if (!t.trim()) return aviso('Escreva o registro.', true); chamar('celFichaRegistrar', [c, t, $('frTipo').value, $('frTema').value], d => { largarTudo('fr|' + c + '|'); if (ficha && ficha.cod === c) desenharFicha(d); }, b); }
+function fichaRegistrar(b) { const c = ficha.cod, t = $('frTxt').value; if (!t.trim()) return aviso('Escreva o registro.', true); const m = $('frComb').value.trim(), a = [c, t, $('frTipo').value, $('frTema').value]; chamar(m ? 'celFichaCombinado' : 'celFichaRegistrar', m ? [...a, m] : a, d => { largarTudo('fr|' + c + '|'); suVelho(); if (ficha && ficha.cod === c) desenharFicha(d); }, b); }
 
 // ---------- Oração ----------
 let oracao = null, soPG = false, oraAtual = 'lista', leitura = null;
@@ -474,7 +474,7 @@ document.addEventListener('input', e => {
     chamar('celFichasBuscar', [q], r => { if (vale()) $('vsRes').innerHTML = r.filter(x => /^[MC]-/.test(x.cod)).map(x => op(esc(x.nome), esc(x.cod), 'visEscolher', String(x.cod), x.nome)).join('') || '<div class="sub">Nenhum membro ou congregado encontrado.</div>'; }, null, () => { if (vale()) $('vsRes').innerHTML = ''; }); }, 400);
 });
 function visEscolher(c, n) { folha(`<h2>${esc(n)}</h2>` + op('Agendar visita', '', 'visAgendar', c, n) + op('Registrar visita feita', 'O texto vai para a ficha', 'visRegistrar', c, n)); }
-const feitoV = (pre, m) => d => { largarTudo(pre); fecharFolha(); visAba = m; tHoje = 0; if (atual !== 'visitas') { feito.visitas = true; abrir('visitas'); } mostrar('visitas', d); };
+const feitoV = (pre, m) => d => { suVelho(); largarTudo(pre); fecharFolha(); visAba = m; tHoje = 0; if (atual !== 'visitas') { feito.visitas = true; abrir('visitas'); } mostrar('visitas', d); };
 function visAgendar(c, n, i) {
   const x = typeof i === 'number' ? visitas.ag[i] : null, k = 'va|' + esc(c) + '|';
   folha(`<h2>${x ? 'Mudar a visita' : 'Agendar visita'}</h2><div class="nome">${esc(n)}</div><div class="duas"><div><label for="va1">Dia</label><input type="date" id="va1" data-k="${k}1" min="${hojeISO()}" value="${x && !x.passou ? x.dia : ''}"></div><div><label for="va2">Hora</label><input type="time" id="va2" data-k="${k}2" value="${x ? esc(x.hora) : ''}"></div></div>
@@ -563,7 +563,7 @@ function reSalvarReg(i, k, b) {
   const n = $('rnM').value, v = x => $(x).value.trim(); if (!n) return aviso('Escolha o ministério.', true); if (!v('rn1')) return aviso('Escolha o dia.', true); if (!v('rnP') && !v('rn5')) return aviso('Escreva a pauta ou as decisões.', true);
   const tarefas = [...$('rnT').querySelectorAll('[data-t]')].map(e => e.dataset.t).map(j => ({ t: v('rt1_' + j), quem: v('rt2_' + j), dia: v('rt3_' + j) })).filter(x => x.t); if (tarefas.some(x => !x.dia)) return aviso('Escolha o prazo de cada tarefa.', true);
   const o = { min: n, dia: v('rn1'), pres: v('rn4'), pauta: v('rnP'), dec: v('rn5'), obs: v('rn6'), tarefas, assuntos: reUsados(n), ...(i >= 0 ? reDe(i) : {}) };
-  chamar('celReuniaoRegistrar', [o], d => { largarTudo(k); feitoR()(d); resumo({ ...o, tarefas: d.falhou ? [] : tarefas }); }, b);
+  chamar('celReuniaoRegistrar', [o], d => { suVelho(); largarTudo(k); feitoR()(d); resumo({ ...o, tarefas: d.falhou ? [] : tarefas }); }, b);
 }
 // Resumo para WhatsApp: a pessoa escolhe para quem mandar. A observação fica de fora.
 function resumo(o) {
@@ -574,6 +574,80 @@ function reResumo(i) { const m = reunioes.mins[i]; resumo({ min: m.nome, dia: m.
 function reCancelar(i, b) { const x = reunioes.ag[i]; if (confirma(b, 'Confirmar: cancelar')) chamar('celReuniaoCancelar', [{ min: x.min, de: x.dia, deHora: x.hora }], d => { tHoje = 0; mostrar('reunioes', d); }, b); }
 function reAssunto(n, b) { const t = $('reA').value.trim(); if (!t) return aviso('Escreva o assunto.', true); chamar('celReuniaoAssunto', [n, t], d => { delete rascunho['ra|' + n]; mostrar('reunioes', d); }, b); }
 function reTirar(i, j, b) { const m = reunioes.mins[i]; if (confirma(b, 'Confirmar')) chamar('celReuniaoAssuntoTirar', [m.nome, m.assuntos[j]], d => mostrar('reunioes', d), b); }
+
+// ---------- Quem está sumindo ----------
+let sumidos = null, suPedi = false;
+const plural = (n, u, v) => n + ' ' + (n === 1 ? u : v);
+// As listas são lidas de novo na próxima vez que forem abertas.
+function suVelho() { feito.sumidos = feito.abertos = false; suPedi = false; }
+// Na tela Hoje: um aviso curto, lido depois que a tela já abriu. Não fica guardado no celular.
+function suHoje() {
+  const c = $('hSu'); if (!c) return; const n = sumidos ? sumidos.itens.length : 0;
+  c.innerHTML = n ? `<button class="cartao tudo" ${ac('abrir', 'sumidos')}><div class="lado"><b>${plural(n, 'pessoa sumindo das aulas', 'pessoas sumindo das aulas')}</b><span class="lnk">Ver ›</span></div></button>` : '';
+  if (suPedi || !K) return; suPedi = true; const v = vida;
+  api('celSumidos', []).then(d => { if (v === vida && d) { sumidos = d; if ($('hSu')) suHoje(); } }).catch(() => { });
+}
+DES.sumidos = d => {
+  sumidos = d; suPedi = true; suHoje();
+  $('sumidos').innerHTML = '<div class="sub" style="margin:0 2px 10px">Quem faltou às 2 últimas aulas, ou mais, nas turmas com chamada.</div>' + (d.itens.map((x, i) => `<div class="cartao"><div class="nome">${esc(x.nome)}</div><div class="sub">${esc(x.turma)}</div>
+      <div class="motivo"><span class="chip">${x.seg} faltas seguidas</span><span class="chip">${x.veio ? 'Veio pela última vez: ' + esc(diaBr(x.veio)) : 'Não veio a nenhuma aula'}</span></div>${x.visita ? `<div class="sub" style="margin-top:6px">Visita agendada: ${esc(diaBr(x.visita))}</div>` : ''}
+      ${x.cod ? `${norm(x.ficha) === norm(x.nome) ? '' : `<div class="sub" style="margin-top:6px">Ficha: ${esc(x.ficha)}</div>`}<div class="botoes">${telBotoes(x.tels)}${/^[MC]-/.test(x.cod) && !x.visita ? `<button ${ac('visAgendar', x.cod, x.ficha)}>Agendar visita</button>` : ''}<button ${ac('abrirFicha', x.cod)}>Abrir ficha</button><button class="cheio" ${ac('suFalei', i)}>Já falei</button></div>`
+      : `<div class="aviso">Na chamada não dá para saber de quem é a ficha. Escolha uma vez e o app guarda.</div><div class="botoes">${x.opc.map(o => `<button ${ac('suLigar', i, o.cod)}>${esc(o.nome)}</button>`).join('')}<button ${ac('suBuscar', i)}>Procurar a ficha</button><button class="cheio" ${ac('suFalei', i)}>Já falei</button></div>`}</div>`).join('') || '<div class="cartao">Ninguém com 2 faltas seguidas esperando contato.</div>') +
+    (d.falados ? `<div class="sub" style="margin:0 2px 8px">${plural(d.falados, 'pessoa já teve contato e volta', 'pessoas já tiveram contato e voltam')} para a lista se faltar de novo.</div>` : '');
+};
+const suDe = x => ({ turma: x.turma, nome: x.nome, cab: x.cab });
+function suLigar(i, c, b) { chamar('celSumidoFicha', [{ ...suDe(sumidos.itens[i]), cod: c }], d => { fecharFolha(); mostrar('sumidos', d); }, b); }
+let suI = 0, tSu;
+function suBuscar(i) { suI = i; folha(`<h2>De quem é a ficha?</h2><div class="sub">Nome na chamada: ${esc(sumidos.itens[i].nome)}</div><input id="suQ" type="search" autocomplete="off" placeholder="Nome ou código" aria-label="Nome ou código" style="margin-top:10px"><div id="suRes"></div>`); $('suQ').focus(); }
+document.addEventListener('input', e => {
+  if (e.target.id !== 'suQ') return; clearTimeout(tSu); const q = e.target.value.trim(); if (q.length < 2) { $('suRes').innerHTML = ''; return; }
+  const vale = () => K && $('suQ') && $('suQ').value.trim() === q;
+  tSu = setTimeout(() => { if (!vale()) return; $('suRes').innerHTML = '<div class="carregando">Buscando…</div>';
+    chamar('celFichasBuscar', [q], r => { if (vale()) $('suRes').innerHTML = r.filter(x => /^(M|C|MI)-/.test(x.cod)).map(x => op(esc(x.nome), esc(x.cod), 'suLigar', suI, String(x.cod))).join('') || '<div class="sub">Nenhuma ficha encontrada.</div>'; }, null, () => { if (vale()) $('suRes').innerHTML = ''; }); }, 400);
+});
+function suFalei(i) {
+  const x = sumidos.itens[i], k = 'su|' + esc(x.turma + '|' + x.nome);
+  folha(`<h2>Já falei</h2><div class="nome">${esc(x.nome)}</div>${x.cod ? `<label for="suT">O que conversaram (opcional, vai para a ficha)</label><textarea id="suT" data-k="${k}"></textarea>` : '<div class="sub" style="margin-top:8px">Para escrever o que conversaram, escolha antes a ficha.</div>'}<div class="sub" style="margin-top:8px">Sai da lista e só volta se faltar de novo.</div><button class="botao" ${ac('suSalvar', i)}>Anotar contato</button>`);
+}
+function suSalvar(i, b) { const x = sumidos.itens[i]; chamar('celSumidoFalei', [{ ...suDe(x), cod: x.cod, texto: $('suT') ? $('suT').value : '' }], d => { delete rascunho['su|' + x.turma + '|' + x.nome]; fecharFolha(); mostrar('sumidos', d); }, b); }
+
+// ---------- O que ficou em aberto ----------
+let abertos = null, abAba = '', abN = 8, abVer = '';
+DES.abertos = d => {
+  abertos = d; const m = abAba || (d.fichas.length || !d.reunioes.length ? 'f' : 'r');
+  let h = abas('abModo', [['f', `Aconselhamentos (${d.fichas.length})`], ['r', `Reuniões (${d.reunioes.length})`]], m);
+  if (m === 'f') {
+    h += d.fichas.slice(0, abN).map((x, i) => `<div class="cartao"><div class="nome">${esc(x.nome)}</div><div class="sub">${esc([diaBr(x.dia), x.tipo].filter(Boolean).join(' · '))}</div><div class="reg corta" id="abx_${i}" style="border:0">${esc(x.txt)}</div>${x.txt.length > 220 ? `<button class="link" ${ac('extra', 'abx_' + i)}>Ver tudo ou menos</button>` : ''}
+      <div class="botoes"><button class="cheio" ${ac('abFicha', i, 'feito')}>Resolvido</button><button ${ac('abFicha', i, 'tarefa')}>Virar tarefa</button><button ${ac('abNada', i)}>Não precisa</button><button ${ac('abrirFicha', x.cod)}>Abrir ficha</button></div></div>`).join('') || '<div class="cartao">Nada em aberto nas fichas dos últimos 6 meses.</div>';
+    if (d.fichas.length > abN) h += `<button class="botao leve" ${ac('abMais')}>Ver mais (${d.fichas.length - abN})</button>`;
+    h += '<div class="sub" style="margin:0 2px 8px">Vem da coluna Orientação das fichas. No app, use "Ficou combinado" ao lançar um registro.</div>';
+  } else {
+    h += d.reunioes.map((x, i) => { const k = x.min + '|' + x.dia, v = abVer === k; return `<div class="cartao ct"><div class="cab" ${ac('abAbrir', k)}><div><div class="nome">${esc(x.min)}</div><div class="sub">${esc(diaBr(x.dia))}</div></div><span class="chip">${plural(x.linhas.length, 'linha', 'linhas')}</span></div>${!v ? '' : `<div class="corpo"><div class="sub">Toque só no que precisa de ação. Depois, marque a reunião como conferida.</div>${x.linhas.map((l, j) => l.ok ? `<div class="linha ok">${esc(l.t)}<small>✓ ${esc(l.ok)}</small></div>` : `<button class="linha" ${ac('abLinha', i, j)}>${esc(l.t)}</button>`).join('')}<button class="botao" ${ac('abConferir', i)}>Reunião conferida</button></div>`}</div>`; }).join('') || '<div class="cartao">Nenhuma decisão para conferir nos últimos 90 dias.</div>';
+    h += '<div class="sub" style="margin:0 2px 8px">Vem da coluna Decisões das abas dos ministérios.</div>';
+  }
+  $('abertos').innerHTML = h;
+};
+const abRedes = () => mostrar('abertos', abertos, false, true);
+function abModo(m) { abAba = m; abRedes(); }
+function abMais() { abN += 8; abRedes(); }
+function abAbrir(k) { abVer = abVer === k ? '' : k; abRedes(); }
+const abFim = pre => d => { if (pre) largarTudo(pre); fecharFolha(); tHoje = 0; mostrar('abertos', d); };
+const abIdF = x => ({ cod: x.cod, num: x.num, dia: x.dia }), abTar = (v, k) => `<label for="abT">Tarefa</label><input id="abT" data-k="${k}t" value="${esc(v)}"><label for="abD">Dia</label><input type="date" id="abD" min="${hojeISO()}" value="${diaISO(1)}">`;
+function abFicha(i, como) {
+  const x = abertos.fichas[i], k = 'ab|' + esc(x.cod + '|' + x.num) + '|';
+  folha(como === 'tarefa' ? `<h2>Virar tarefa</h2>${abTar('Acompanhar ' + primeiros(x.nome), k)}<div class="sub" style="margin-top:8px">A tarefa vai para o Google Tarefas. O texto da ficha não vai junto.</div><button class="botao" ${ac('abFichaOk', i, 'tarefa')}>Criar tarefa</button>`
+    : `<h2>Resolvido</h2><div class="nome">${esc(x.nome)}</div><label for="abR">Como ficou (opcional)</label><textarea id="abR" data-k="${k}r"></textarea><div class="sub" style="margin-top:8px">Vai para o Desdobramento, na ficha.</div><button class="botao" ${ac('abFichaOk', i, 'feito')}>Marcar como resolvido</button>`);
+}
+const primeiros = n => String(n).split('·').map(x => x.trim().split(/\s+/)[0]).filter(Boolean).slice(0, 2).join(' e ');
+function abTarefa(como) { if (como !== 'tarefa') return {}; const t = $('abT').value.trim(), p = $('abD').value; if (!t) { aviso('Escreva a tarefa.', true); return null; } if (!p) { aviso('Escolha o dia.', true); return null; } return { tarefa: t, prazo: p }; }
+function abFichaOk(i, como, b) { const x = abertos.fichas[i], t = abTarefa(como); if (t) chamar('celAbertoFicha', [{ ...abIdF(x), como, texto: como === 'feito' ? $('abR').value : '', ...t }], abFim('ab|' + x.cod + '|' + x.num + '|'), b); }
+function abNada(i, b) { if (confirma(b, 'Confirmar: tirar da lista')) chamar('celAbertoFicha', [{ ...abIdF(abertos.fichas[i]), como: 'nada' }], abFim(), b); }
+function abLinha(i, j) {
+  const x = abertos.reunioes[i], l = x.linhas[j];
+  folha(`<h2>${esc(x.min)}</h2><div class="reg" style="border:0">${esc(l.t)}</div><button class="botao leve" ${ac('abLinhaOk', i, j, 'feito')}>Já está resolvido</button>${abTar((x.min + ': ' + l.t.replace(/^[-•*]\s*/, '')).slice(0, 120), 'ab|' + esc(x.min + '|' + x.dia + '|' + j) + '|')}<button class="botao" ${ac('abLinhaOk', i, j, 'tarefa')}>Criar tarefa</button><div class="sub" style="margin-top:8px">A tarefa vai para o Google Tarefas. Confira o texto antes.</div>`);
+}
+function abLinhaOk(i, j, como, b) { const x = abertos.reunioes[i], t = abTarefa(como); if (t) chamar('celAbertoReuniao', [{ min: x.min, dia: x.dia, linha: x.linhas[j].t, como, ...t }], abFim('ab|' + x.min + '|' + x.dia + '|' + j + '|'), b); }
+function abConferir(i, b) { const x = abertos.reunioes[i]; if (confirma(b, 'Confirmar: sai da lista', true)) chamar('celAbertoReuniao', [{ min: x.min, dia: x.dia }], abFim(), b); }
 
 // ---------- Chamadas ----------
 let chamadas = null, aberta = null;
@@ -604,7 +678,7 @@ function chLista() {
 }
 function chTroca(j) { aberta.marc[j] = !aberta.marc[j]; chLista(); }
 function chTodos(v) { aberta.marc = aberta.marc.map(() => v); chLista(); }
-function chSalvar(b) { const c = aberta; if (c.feita && !confirma(b, 'Confirmar: substituir a chamada de ' + c.cab)) return; chamar('celChamadaSalvar', [c.titulo, c.col, c.cab, c.alunos.filter((a, j) => c.marc[j]).map(a => a.nome)], d => mostrar('chamadas', d), b); }
+function chSalvar(b) { const c = aberta; if (c.feita && !confirma(b, 'Confirmar: substituir a chamada de ' + c.cab)) return; chamar('celChamadaSalvar', [c.titulo, c.col, c.cab, c.alunos.filter((a, j) => c.marc[j]).map(a => a.nome)], d => { suVelho(); mostrar('chamadas', d); }, b); }
 
 // ---------- Rotinas da planilha ----------
 DES.script = d => {
@@ -676,7 +750,7 @@ async function botoesAcesso() {
 }
 const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
