@@ -121,3 +121,8 @@
 .linha{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #e6e6ef;padding:12px 2px;font:inherit;color:inherit;overflow-wrap:anywhere}
 .linha.ok{opacity:.65}.linha small{display:block;font-size:13px}
   .evb { display:block; flex:1; min-width:0; width:100%; text-align:left; background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; } .evb .sub { display:block; } .pt { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+  .verm { color:var(--verm); } .prox { border-left:5px solid var(--roxo); } .proxt { font-size:19px; font-weight:700; margin:2px 0; overflow-wrap:anywhere; } .ev.foi { opacity:.5; }
+  .wz { flex:none; align-self:center; min-height:44px; display:flex; align-items:center; padding:0 12px; border:1px solid var(--roxo); border-radius:9px; color:var(--roxo); font-size:14px; font-weight:600; text-decoration:none; }
+  .tfl { display:flex; align-items:center; gap:6px; } .tft { flex:1; min-width:0; overflow-wrap:anywhere; } .tfm { flex:none; width:44px; height:44px; background:none; border:0; color:#666; font-size:22px; }
+  .tfo { flex:none; width:44px; height:44px; margin-left:-9px; background:none; border:0; padding:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:14px; font-weight:700; } .tfo::before { content:''; width:22px; height:22px; border:2px solid var(--roxo); border-radius:50%; } .tfo.so::before { border-color:#ccc; }
+  .tfo.confirmar { width:auto; margin-left:0; padding:0 12px; border-radius:22px; background:#1c7c45; } .tfo.confirmar::before { display:none; }
