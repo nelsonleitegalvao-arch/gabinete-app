@@ -18,27 +18,28 @@
 <div id="app" inert>
 <header><div class="topo" id="topo"><button id="voltar" aria-label="Voltar" data-ac='["voltar"]'>&#8592;</button><div id="abaAtual">Hoje</div><button id="recarrega" aria-label="Atualizar" data-ac='["recarregar"]'>&#8635;</button></div></header>
 <main>
-<section id="hoje" class="parte ativa"><div class="carregando">Carregando…</div></section>
-<section id="contato" class="parte"><div class="carregando">Carregando…</div></section>
-<section id="oracao" class="parte"><div class="carregando">Carregando…</div></section>
-<section id="ficha" class="parte">
-<div class="cartao"><label for="fBusca" style="margin-top:0">Buscar ficha (nome ou código)</label><input id="fBusca" type="search" autocomplete="off"><div id="fRes"></div></div>
+<section id="hoje" class="parte nova ativa"><div class="carregando">Carregando…</div></section>
+<section id="contato" class="parte nova"><div class="carregando">Carregando…</div></section>
+<section id="oracao" class="parte nova"><div class="carregando">Carregando…</div></section>
+<section id="ficha" class="parte nova">
+<div id="fProc"><div class="alto"><label for="fBusca" class="quem">Quem você procura?</label><input id="fBusca" type="search" autocomplete="off" placeholder="Nome ou código"></div><div class="corpo2" id="fRes"></div></div>
 <div id="fFicha"></div>
 </section>
-<section id="outros" class="parte">
-<div class="cartao">
-<button class="opcao" data-ac='["abrir","agenda"]'>Agenda<small>Ver, buscar e mudar qualquer evento</small></button>
-<button class="opcao" data-ac='["abrir","visitas"]'>Visitas<small>Sugestões, agenda e registro na ficha</small></button>
-<button class="opcao" data-ac='["abrir","reunioes"]'>Reuniões<small>Agendar e registrar por ministério</small></button>
-<button class="opcao" data-ac='["abrir","sumidos"]'>Quem está sumindo<small>Faltas seguidas nas turmas com chamada</small></button>
-<button class="opcao" data-ac='["abrir","abertos"]'>O que ficou em aberto<small>Aconselhamentos e decisões de reuniões</small></button>
-<button class="opcao" data-ac='["abrir","chamadas"]'>Chamadas<small>Presença das turmas e nova aula</small></button>
-<button class="opcao" data-ac='["abrir","enderecos"]'>Endereços<small>Buscar e abrir no Waze ou no mapa</small></button>
-<button class="opcao" data-ac='["abrir","ideias"]'>Ideias<small>Anotar e transformar em tarefa</small></button>
-<button class="opcao" data-ac='["abrir","script"]'>Rotinas da planilha<small>Mudar o dia de uma tarefa ou rodar uma rotina</small></button>
-</div>
-<div class="cartao" id="avisosCel"></div>
-<div class="cartao"><h2>Este celular</h2><div class="botoes"><button data-ac='["pin"]'>Trocar o PIN</button><button class="perigo" data-ac='["sair",false]'>Desconectar</button></div><div class="botoes"><button class="perigo solto" data-ac='["sair",true]'>Desconectar todos os aparelhos</button></div></div>
+<section id="outros" class="parte nova">
+<div class="alto"><div class="quem">Quem precisa de atenção</div><div class="tres">
+<button data-ac='["abrir","visitas"]'><b id="ma_visitas">…</b><span>Visitas</span><small>a registrar</small></button>
+<button data-ac='["abrir","sumidos"]'><b id="ma_sumidos">…</b><span>Sumindo</span><small>das aulas</small></button>
+<button data-ac='["abrir","abertos"]'><b id="ma_abertos">…</b><span>Em aberto</span><small>a resolver</small></button>
+</div></div><div class="corpo2"><section>
+<button class="lin" data-ac='["abrir","agenda"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></span><span class="vt">Agenda<span class="sub">Ver, buscar e mudar qualquer evento</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="lin" data-ac='["abrir","reunioes"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 5.5M18 14a6 6 0 0 1 3 5"/></svg></span><span class="vt">Reuniões<span class="sub">Agendar e registrar por ministério</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="lin" data-ac='["abrir","chamadas"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M12 6.500h8M12 12.500h8M12 18.500h8"/></svg></span><span class="vt">Chamadas<span class="sub">Presença das turmas e nova aula</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="lin" data-ac='["abrir","enderecos"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg></span><span class="vt">Endereços<span class="sub">Buscar e abrir no Waze ou no mapa</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="lin" data-ac='["abrir","ideias"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8.500 15a6 6 0 1 1 7 0c-.500.500-.500 1-.500 1h-6s0-.500-.500-1z"/></svg></span><span class="vt">Ideias<span class="sub">Anotar e transformar em tarefa</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="lin" data-ac='["abrir","script"]'><span class="bola"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></span><span class="vt">Rotinas da planilha<span class="sub">Mudar o dia de uma tarefa ou rodar uma rotina</span></span><svg class="ic seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</section>
+<section id="avisosCel"></section>
+<section><h2>Este celular</h2><div class="botoes"><button data-ac='["pin"]'>Trocar o PIN</button><button class="perigo" data-ac='["sair",false]'>Desconectar</button></div><details><summary>Perdi um aparelho</summary><div class="sub">Todos os aparelhos saem do app, inclusive este.</div><div class="botoes"><button class="perigo" data-ac='["sair",true]'>Desconectar todos os aparelhos</button></div></details></section></div>
 </section>
 <section id="agenda" class="parte"><div class="cartao"><label for="agQ" style="margin-top:0">Buscar evento (nome ou local)</label><input id="agQ" type="search" autocomplete="off"></div><div id="agRes"></div></section>
 <section id="visitas" class="parte"><div class="carregando">Carregando…</div></section>
