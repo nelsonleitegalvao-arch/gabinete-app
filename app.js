@@ -25,7 +25,7 @@ async function cifrar(obj, k = K) { const iv = sorte(12); return b64(iv) + '.' +
 async function decifrar(v, k = K) { const [iv, c] = v.split('.'); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(iv) }, k, un64(c)))); }
 async function guardar(nome, obj) { const k = K; if (!k) return; const v = await cifrar(obj, k); if (K === k) LS.setItem(nome, v); }
 const ler = (nome, k = K) => LS.getItem(nome) ? decifrar(LS.getItem(nome), k) : Promise.resolve(null);
-function esquecer() { soltarDigital(digGuardada()); ['gp_sal', 'gp_dig', 'gp_con', 'gp_hoje', 'gp_erros', 'gp_login', 'gp_depois'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
+function esquecer() { avSoltar(); soltarDigital(digGuardada()); ['gp_sal', 'gp_dig', 'gp_con', 'gp_hoje', 'gp_erros', 'gp_login', 'gp_depois', 'gp_avisos'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
 let guardado = null; // rascunhos durante o bloqueio, criptografados e só na memória
 function limpar() {
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; agD = evAb = hjD = tfAb = null; hjTodas = false; hjEv = []; agQ = agMes = ''; agN++; if ($('agRes')) { $('agRes').innerHTML = ''; $('agQ').value = ''; } rascunho = {}; adiado = {}; pend = {}; ids = {};
@@ -152,7 +152,7 @@ async function entrar() {
   destrancar(); if (guardado) { rascunho = await decifrar(guardado).catch(() => ({})); guardado = null; }
   const h = await ler('gp_hoje').catch(() => null); if (!K) return;
   if (h && !feito.hoje) { $('hoje').dataset.hora = memHora(h.t); mostrar('hoje', h.d, true); }
-  abrir('hoje', true);
+  abrir('hoje', true); avIr(); avConferir();
 }
 let saiu = 0;
 document.addEventListener('visibilitychange', async () => {
@@ -164,7 +164,7 @@ document.addEventListener('visibilitychange', async () => {
 const memHora = t => { const d = new Date(t), hm = dois(d.getHours()) + ':' + dois(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? 'hoje, ' + hm : dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + hm; };
 
 // ---------- conversa com a planilha ----------
-const LEITURA = ['celHoje', 'celAgenda', 'celEventoAbrir', 'celEventoSerie', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'celSumidos', 'celAbertos', 'sair', 'sairDeTodos'];
+const LEITURA = ['celHoje', 'celAgenda', 'celEventoAbrir', 'celEventoSerie', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'celSumidos', 'celAbertos', 'sair', 'sairDeTodos', 'avisoChave', 'avisoLigar', 'avisoDesligar', 'avisoTeste'];
 let ids = {};
 async function pedir(corpo) {
   const ab = new AbortController(), t = setTimeout(() => ab.abort(), 70000); let o;
@@ -215,7 +215,7 @@ const TITULOS = { hoje: 'Hoje', agenda: 'Agenda', contato: 'Contatos', oracao: '
 const DE_MAIS = ['agenda', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'enderecos', 'ideias', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
 let atual = 'hoje', pilha = [], feito = {};
 function abrir(p, raiz) {
-  if (p === 'outros') botoesAcesso();
+  if (p === 'outros') { botoesAcesso(); avTela(); }
   if (!raiz && p !== atual) pilha.push(atual);
   atual = p; const aba = DE_MAIS.includes(p) ? 'outros' : p;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('ativo', b.dataset.p === aba));
@@ -362,7 +362,7 @@ DES.hoje = d => {
     h += `<div class="quando" id="hjFalta">${falta(prox)}</div><div class="hora">${esc(prox.hora)}</div><div class="quem">${esc(t)}</div>${s ? `<div class="onde">${esc(s)}</div>` : ''}${l ? `<div class="onde">${esc(l)}</div>` : semLocal(prox) ? '<div class="onde">Sem endereço na agenda</div>' : ''}
       <div class="acoes">${prox.waze ? `<a class="p" href="${wzHref(prox)}" target="_blank" rel="noopener noreferrer">${IC.pino}Abrir no Waze</a>` : semLocal(prox) ? `<button class="p" ${ac('hjLocal', i)}>${IC.pino}Pôr endereço</button>` : ''}${pode ? `<button ${ac('hjAbrir', i)}>Mudar</button>` : ''}</div>`;
   } else h += `<div class="quem">Agenda livre</div><div class="onde">Nenhum compromisso com hora marcada nos próximos dias.</div><div class="acoes"><button class="p" ${ac('novo', 'evento')}>Criar evento</button></div>`;
-  h += '</div><div class="corpo2">';
+  h += '</div><div class="corpo2">' + semanaCartao();
   if (resto.length) h += `<section><h2>${prox && ehHj(prox) ? 'Também hoje' : 'Hoje'}</h2>${resto.map(a => evLinha(a, a.hora && fimEv(a) <= n)).join('')}</section>`;
   const minha = i => norm(tarefas[i].quem) === norm(con.eu), todas = tarefas.map((t, i) => i), peso = i => adiada(tarefas[i].tar)[1];
   const ja = todas.filter(i => minha(i) && faltaDias(tarefas[i].data) <= 0).sort((a, b) => peso(b) - peso(a) || a - b), depois = todas.filter(i => !ja.includes(i)).sort((a, b) => minha(b) - minha(a) || a - b);
@@ -902,8 +902,67 @@ async function botoesAcesso() {
   b.style.display = !dig && await temDigital() ? '' : 'none';
 }
 const digital = () => telaNovaDigital(con, () => { destrancar(); botoesAcesso(); aviso('Pronto: agora o app abre com a digital.'); }, destrancar);
+// ---------- avisos: o celular recebe só um toque; o texto genérico está no sw.js ----------
+const temAvisos = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const avLigado = () => LS.getItem('gp_avisos') === '1' && temAvisos() && Notification.permission === 'granted';
+function avTela() {
+  const lig = avLigado(), neg = temAvisos() && Notification.permission === 'denied';
+  $('avisosCel').innerHTML = `<h2>Avisos</h2><div class="sub">Manhã, noite e a revisão de sexta. Segunda não tem aviso, e nenhum nome aparece na tela.</div>` +
+    (!temAvisos() ? '<div class="aviso">Este navegador não aceita avisos. Use o app instalado no celular.</div>'
+      : neg ? '<div class="aviso">As notificações estão bloqueadas. Libere em Configurações do Android &gt; Apps &gt; Gabinete &gt; Notificações.</div>'
+      : lig ? `<div class="botoes"><button ${ac('avTeste')}>Enviar um teste</button><button class="perigo" ${ac('avDesligar')}>Desligar</button></div>`
+      : `<div class="botoes"><button class="cheio" ${ac('avLigar')}>Ligar os avisos</button></div>`);
+}
+async function avInscrever() {
+  const v = vida, reg = await navigator.serviceWorker.ready, pub = await api('avisoChave', []), chave = un64(pub.replace(/-/g, '+').replace(/_/g, '/'));
+  let s = await reg.pushManager.getSubscription();
+  if (s && b64u(s.options.applicationServerKey || []) !== pub) { await s.unsubscribe(); s = null; }
+  s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  await api('avisoLigar', [s.endpoint]); if (v !== vida) return;
+  con.av = s.endpoint; await guardar('gp_con', con); LS.setItem('gp_avisos', '1');
+}
+async function avLigar(b) {
+  b.disabled = true;
+  try {
+    if (await Notification.requestPermission() !== 'granted') return avTela();
+    await avInscrever(); aviso('Avisos ligados neste celular.');
+  } catch (e) { if (!e.velho) aviso('Não liguei os avisos: ' + e.message, true); }
+  if (K) avTela();
+}
+async function avDesligar(b) {
+  if (!confirma(b, 'Confirmar')) return; b.disabled = true;
+  try { await api('avisoDesligar', []); LS.removeItem('gp_avisos'); delete con.av; await guardar('gp_con', con); avSoltar(); aviso('Avisos desligados.'); }
+  catch (e) { if (!e.velho) aviso('Não desliguei: ' + e.message, true); }
+  if (K) avTela();
+}
+async function avTeste(b) {
+  b.disabled = true;
+  try { await (await caches.open('aviso-teste')).put('teste', new Response(String(Date.now()))); await api('avisoTeste', []); aviso('Teste enviado. Deve aparecer em alguns segundos.'); }
+  catch (e) { if (!e.velho) aviso(e.message, true); }
+  b.disabled = false;
+}
+function avSoltar() { if (temAvisos()) navigator.serviceWorker.getRegistration().then(r => r && r.pushManager.getSubscription()).then(s => s && s.unsubscribe()).catch(() => { }); }
+// Depois de entrar de novo com o Google, ou se o celular trocar o endereço dos avisos, religa sozinho.
+async function avConferir() {
+  if (!avLigado()) return;
+  try { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (K && (!s || s.endpoint !== con.av)) await avInscrever(); } catch { }
+}
+// Toque no aviso: a tela certa só aparece depois da digital.
+let irPara = /^#(noite|semana|manha|teste)$/.test(location.hash) ? location.hash.slice(1) : '';
+function avIr() {
+  const p = irPara; irPara = ''; if (!p) return;
+  if (p === 'noite') { visAba = reAba = 'ag'; folha('<h2>Há algo para registrar</h2>' + op('Visitas', 'Agendadas e sem registro', 'raiz2', 'visitas') + op('Reuniões', 'Agendadas e sem registro', 'raiz2', 'reunioes')); }
+  else if (atual !== 'hoje') { pilha = []; abrir('hoje', true); }
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (!e.data || !e.data.ir) return; irPara = e.data.ir; if (K && !$('tranca').classList.contains('on')) avIr(); });
+
+// ---------- sexta-feira: revisão da semana, no alto da lista do Hoje ----------
+const semanaCartao = () => new Date().getDay() !== 5 ? '' : `<section><h2>Revisão da semana</h2>${op('Agendar conversas', 'Para a semana que vem', 'semConversa')}${op('Quem está sumindo', '', 'abrir', 'sumidos')}${op('O que ficou em aberto', '', 'abrir', 'abertos')}</section>`;
+// Abre o novo evento já na terça da semana que vem.
+function semConversa() { novo('evento'); if (!rascunho['e|2']) $('evn2').value = diaISO((9 - new Date().getDay()) % 7 || 7); }
+
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
