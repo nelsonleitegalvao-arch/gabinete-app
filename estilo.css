@@ -51,6 +51,10 @@
   .aluno { display:flex; align-items:center; gap:10px; padding:11px 4px; border-bottom:1px solid var(--linha); font-size:17px; }
   .aluno:last-child { border-bottom:0; }
   .aluno .marca { width:44px; text-align:center; font-weight:700; border-radius:8px; padding:6px 0; background:#fbe9ea; color:var(--verm); }
+  .cq { gap:0; } .cq .marca { flex:none; width:40px; margin-right:10px; } .cqn { flex:1; min-width:0; font-size:16px; line-height:1.2; overflow-wrap:anywhere; }
+  .cq b, .cq i { flex:none; width:34px; margin-left:4px; text-align:center; font-style:normal; } .cq b { font-size:11.5px; color:var(--cinza); } .cq b.fut { color:#8a6200; }
+  .cq i { font-size:16px; font-weight:700; } .cq .sim { color:#145c35; background:#e6f5ec; border-radius:6px; padding:5px 0; } .cq .nao { color:#d9a3a6; font-weight:400; }
+  .cq.cab { display:flex; align-items:center; position:sticky; top:0; z-index:1; background:#fff; padding:8px 4px; border-bottom:1px solid var(--linha); } .cq.cab .marca { padding:0; }
   .aluno .marca.vaga { background:#f1f0f6; min-height:33px; }
   .aluno.p .marca { background:#e6f5ec; color:#145c35; }
 .antigo button:not(.leve), .antigo input, .antigo select, .antigo textarea, .antigo a.lnk { pointer-events: none; opacity: .5; }

@@ -498,11 +498,20 @@ let ceia = null, ceAb = null;
 const domCeia = i => { const [a, m, d] = i.split('-').map(Number); return d < 8 && !new Date(a, m - 1, d).getDay(); }; // 1º domingo do mês
 const ehCeia = e => !e.pl && e.d >= hojeISO() && /^PIBI$/i.test(e.ag || '') && domCeia(e.d) && /\b(ceia|culto)\b/i.test(e.t || '');
 const listaE = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || '';
+// Quadro como o da planilha: pessoas nas linhas, Ceias nas colunas (a mais recente à esquerda). Com marc, a linha é o botão de escolher.
+function ceQuadro(cols, marc) {
+  const cab = `<div class="cq cab">${marc ? '<span class="marca"></span>' : ''}<span class="cqn"></span>${cols.map(c => `<b${c.fut ? ' class="fut"' : ''}>${esc(ddDe(c.d))}</b>`).join('')}</div>`;
+  return cab + ceia.pessoas.map((p, j) => {
+    const foi = cols.map(c => c.nomes.includes(p.nome)), dias = cols.filter((c, i) => foi[i]).map(c => ddDe(c.d));
+    const cel = `<span class="cqn">${esc(p.nome)}</span>` + foi.map(v => `<i class="${v ? 'sim' : 'nao'}" aria-hidden="true">${v ? '✓' : '✗'}</i>`).join(''), txt = esc(p.nome + ': ' + (dias.length ? 'serviu em ' + listaE(dias) : 'não serviu nessas Ceias'));
+    return marc ? `<button class="aluno cq${marc[j] ? ' p' : ''}" aria-pressed="${marc[j]}" aria-label="${txt}" ${ac('ceTroca', j)}><span class="marca${marc[j] ? '' : ' vaga'}">${marc[j] ? '✓' : ''}</span>${cel}</button>` : `<div class="aluno cq" role="img" aria-label="${txt}">${cel}</div>`;
+  }).join('');
+}
 DES.ceia = d => {
   ceia = d;
   const cartao = (x, i) => `<div class="cartao"><h2>${esc(diaSem(x.d))}${x.h ? ' · ' + esc(x.h) : ''}</h2><div class="sub">${x.ev ? esc(partes(x.t)[0]) : 'Ainda sem evento na agenda'}</div><div style="margin-top:8px">${x.nomes.length ? esc(listaE(x.nomes)) : 'Auxiliares ainda não escolhidos'}</div>${x.rep ? '<div class="sub">A agenda repete os mesmos nomes em várias Ceias. Escolha para corrigir.</div>' : x.difere ? '<div class="sub alerta">A agenda está diferente da aba Ceia. Salve de novo para igualar.</div>' : ''}<button class="botao${i ? ' leve' : ''}" ${ac('ceAbrir', i)}>${x.nomes.length ? 'Mudar auxiliares' : 'Escolher auxiliares'}</button></div>`;
   $('ceia').innerHTML = d.datas.map(cartao).join('') +
-    (d.hist.length ? `<div class="cartao"><h2>Últimas Ceias</h2>${d.hist.map(x => `<div class="reg"><b>${esc(ddDe(x.d))}</b>: ${esc(listaE(x.nomes) || 'sem registro')}</div>`).join('')}</div>` : '');
+    (d.hist.length ? `<div class="cartao"><h2>Quem serviu nas últimas Ceias</h2>${ceQuadro(d.hist.slice(0, 4))}</div>` : '');
 };
 function ceAbrir(i) { const x = ceia.datas[i]; if (!x) return; ceAb = { x, marc: ceia.pessoas.map(p => x.nomes.includes(p.nome)) }; ceLista(); }
 function ceEvento(dia, b) {
@@ -514,7 +523,9 @@ function ceEvento(dia, b) {
 }
 function ceLista() {
   const { x, marc } = ceAb, n = marc.filter(Boolean).length, topo = $('folha').scrollTop;
-  folha(`<h2>Ceia de ${esc(diaSem(x.d))}</h2><div class="sub">Toque em quem vai auxiliar.</div>` + ceia.pessoas.map((p, j) => `<button class="aluno${marc[j] ? ' p' : ''}" aria-pressed="${marc[j]}" ${ac('ceTroca', j)}><span class="marca${marc[j] ? '' : ' vaga'}">${marc[j] ? '✓' : ''}</span><span>${esc(p.nome)}<span class="sub" style="display:block">${p.ult ? `Última: ${esc(ddDe(p.ult))} · ${esc(p.vezes)} em 6 meses` : 'Ainda não serviu'}</span></span></button>`).join('') +
+  // As já escaladas antes desta data também contam: servem para não repetir a mesma pessoa.
+  const cols = ceia.datas.filter(y => y.d < x.d && y.nomes.length).map(y => ({ d: y.d, nomes: y.nomes, fut: true })).reverse().concat(ceia.hist).slice(0, 4);
+  folha(`<h2>Ceia de ${esc(diaSem(x.d))}</h2><div class="sub">Toque em quem vai auxiliar. Ao lado, quem serviu nas últimas Ceias.${cols.some(c => c.fut) ? ' Data em dourado: já escalada, ainda não aconteceu.' : ''}</div>` + ceQuadro(cols, marc) +
     (x.ev || !n ? `<button class="botao" ${ac('ceSalvar', false)}>${n ? `Salvar ${n} ${n === 1 ? 'auxiliar' : 'auxiliares'}` : 'Salvar sem auxiliares'}</button><div class="sub" style="margin-top:8px">${x.ev ? 'Vai para a aba Ceia e para a descrição do evento desse dia.' : 'Vai para a aba Ceia.'}</div>`
       : `<button class="botao" ${ac('ceSalvar', true)}>Salvar ${n} e criar o evento</button><button class="botao leve" ${ac('ceSalvar', false)}>Salvar só na aba Ceia</button><div class="sub" style="margin-top:8px">Esse domingo não tem evento na agenda PIBI. O novo se chama "Ceia", das 19h às 20h30, com os auxiliares na descrição.</div>`));
   $('folha').scrollTop = topo;

@@ -1,6 +1,6 @@
 // Guarda só as telas do app (nunca os dados), para abrir mesmo sem internet.
 // Mudou o app? Troque o número em VER: o celular baixa a versão nova e recarrega sozinho (26.12.26).
-const VER = 'gp-13', ARQ = ['./', 'index.html', 'config.js', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+const VER = 'gp-14', ARQ = ['./', 'index.html', 'config.js', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VER).then(c => c.addAll(ARQ.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const velhos = (await caches.keys()).filter(k => k.startsWith('gp-') && k !== VER);
