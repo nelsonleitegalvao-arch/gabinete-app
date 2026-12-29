@@ -366,8 +366,11 @@ DES.hoje = d => {
     h += `<div class="quando" id="hjFalta">${falta(prox)}</div><div class="hora">${esc(prox.hora)}</div><div class="quem">${esc(t)}</div>${s ? `<div class="onde">${esc(s)}</div>` : ''}${l ? `<div class="onde">${esc(l)}</div>` : semLocal(prox) ? '<div class="onde">Sem endereço na agenda</div>' : ''}
       <div class="acoes">${prox.waze ? `<a class="p" href="${wzHref(prox)}" target="_blank" rel="noopener noreferrer">${IC.pino}Abrir no Waze</a>` : semLocal(prox) ? `<button class="p" ${ac('hjLocal', i)}>${IC.pino}Pôr endereço</button>` : ''}${pode ? `<button ${ac('hjAbrir', i)}>Mudar</button>` : ''}</div>`;
   } else h += `<div class="quem">Agenda livre</div><div class="onde">Nenhum compromisso com hora marcada nos próximos dias.</div><div class="acoes"><button class="p" ${ac('novo', 'evento')}>Criar evento</button></div>`;
-  h += '</div><div class="corpo2">' + semanaCartao();
+  // Primeiro tudo o que é agenda; depois, tudo o que é tarefa (29.12.26).
+  h += '</div><div class="corpo2">';
   if (resto.length) h += `<section><h2>${prox && ehHj(prox) ? 'Também hoje' : 'Hoje'}</h2>${resto.map(a => evLinha(a, a.hora && fimEv(a) <= n)).join('')}</section>`;
+  const dias = []; futuros.forEach(a => { const u = dias[dias.length - 1]; if (u && u[0].dia === a.dia) u.push(a); else dias.push([a]); });
+  h += '<section><h2>Próximos dias</h2>' + (dias.map(l => { const m = /^(\S+)\s+(\d{2})/.exec(l[0].dia) || ['', l[0].dia, '']; return `<div class="dl"><div class="dn"><b>${esc(Number(m[2]) || '')}</b><span>${faltaDias(l[0].dia) === 1 ? 'amanhã' : esc(m[1])}</span></div><div class="de">${l.map(a => evLinha(a)).join('')}</div></div>`; }).join('') || '<div class="vazio">Nada mais marcado.</div>') + `<button class="mais" ${ac('abrir', 'agenda')}>Ver a agenda inteira</button></section>` + semanaCartao();
   const minha = i => norm(tarefas[i].quem) === norm(con.eu), todas = tarefas.map((t, i) => i), peso = i => adiada(tarefas[i].tar)[1];
   const ja = todas.filter(i => minha(i) && faltaDias(tarefas[i].data) <= 0).sort((a, b) => peso(b) - peso(a) || a - b), depois = todas.filter(i => !ja.includes(i)).sort((a, b) => minha(b) - minha(a) || a - b);
   const mostra = hjTodas ? ja : ja.slice(0, 3), mais = todas.length - ja.slice(0, 3).length;
@@ -375,9 +378,7 @@ DES.hoje = d => {
   const c = d.contatos, meta = Math.max(0, c.total - c.fila), f = Number(c.feitos) || 0;
   h += '<section class="pessoas">';
   if (meta) h += `<button class="vai" ${ac('abrir', 'contato')}><span class="vt">Contatos de hoje<span class="sub">${f >= meta ? `${f} feitos, meta cumprida` : `${f} de ${meta} feitos`}</span></span>${IC.seta}<span class="passos" aria-hidden="true">${Array.from({ length: Math.min(meta, 14) }, (_, i) => `<i${i < f ? ' class="ok"' : ''}></i>`).join('')}</span></button>`;
-  h += '<div id="hSu"></div></section>';
-  const dias = []; futuros.forEach(a => { const u = dias[dias.length - 1]; if (u && u[0].dia === a.dia) u.push(a); else dias.push([a]); });
-  h += '<section><h2>Próximos dias</h2>' + (dias.map(l => { const m = /^(\S+)\s+(\d{2})/.exec(l[0].dia) || ['', l[0].dia, '']; return `<div class="dl"><div class="dn"><b>${esc(Number(m[2]) || '')}</b><span>${faltaDias(l[0].dia) === 1 ? 'amanhã' : esc(m[1])}</span></div><div class="de">${l.map(a => evLinha(a)).join('')}</div></div>`; }).join('') || '<div class="vazio">Nada mais marcado.</div>') + `<button class="mais" ${ac('abrir', 'agenda')}>Ver a agenda inteira</button></section></div>`;
+  h += '<div id="hSu"></div></section></div>';
   $('hoje').innerHTML = h; hjRel = hjChave(prox); suHoje();
 };
 // O "Daqui a 1 h 12 min" anda sozinho; quando o compromisso começa ou termina, a tela se refaz.
