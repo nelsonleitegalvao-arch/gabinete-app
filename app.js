@@ -28,7 +28,7 @@ const ler = (nome, k = K) => LS.getItem(nome) ? decifrar(LS.getItem(nome), k) : 
 function esquecer() { avSoltar(); soltarDigital(digGuardada()); ['gp_sal', 'gp_dig', 'gp_con', 'gp_hoje', 'gp_fichas', 'gp_erros', 'gp_login', 'gp_depois', 'gp_avisos'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
 let guardado = null; // rascunhos durante o bloqueio, criptografados e só na memória
 function limpar() {
-  ditLargar(); evFic = null; evFiC = {};
+  ditLargar(); evFic = evExX = null; evFiC = {};
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; agD = evAb = hjD = tfAb = null; hjTodas = false; hjEv = []; agQ = agMes = ''; agN++; if ($('agRes')) { $('agRes').innerHTML = ''; $('agQ').value = ''; } rascunho = {}; adiado = {}; pend = {}; ids = {};
   feito = {}; tHoje = 0; pilha = []; mostrarTodos = soPG = false; ctLig = ''; fRec = []; oraAb = null; oraI = 0; $('fProc').hidden = false; oraAtual = 'lista'; ultimaBusca = '';
   visitas = reunioes = sumidos = abertos = null; suPedi = false; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
@@ -476,9 +476,27 @@ async function evFiVer(e) {
   if (v !== vida || evAb !== e || !$('evFi')) return;
   $('evFi').innerHTML = r.certo ? `<button class="cheio" ${ac('evFicha', r.l[0].cod, r.l[0].nome)}>Registrar na ficha: ${esc(primeiros(r.l[0].nome))}</button>`
     : r.l.length ? `<button class="cheio" ${ac('evFiDeQuem')}>Registrar na ficha</button>`
-    : `<button class="link" ${ac('evFiBuscar')}>Registrar em uma ficha</button>`;
+    : (r.ext || []).length ? `<button class="cheio" ${r.ext.length === 1 ? ac('evExt', 0) : ac('evExtDeQuem')}>Registrar conversa${r.ext.length === 1 ? ': ' + esc(r.ext[0].nome) : ''}</button>`
+    : `<button class="link" ${ac('evFiOutro')}>Registrar uma conversa</button>`;
 }
-function evFiDeQuem() { const l = evFiC[evAb.t].l; folha(`<h2>Registrar na ficha de quem?</h2><div class="sub">${esc(evAb.t)}</div>` + l.map(x => op(esc(x.nome), esc(x.cod), 'evFicha', x.cod, x.nome)).join('') + op('Procurar outra ficha', '', 'evFiBuscar')); }
+// Pessoa de fora da PIBI: a conversa vai para a aba Externos, que não tem ficha.
+let evExX = null;
+function evFiOutro() { folha(`<h2>Registrar uma conversa</h2><div class="sub">${esc(evAb.t)}</div>` + op('Procurar uma ficha', 'Membros, congregados e desligados', 'evFiBuscar') + op('Pessoa de fora', 'Vai para a aba Externos', 'evExt', -1)); }
+function evExtDeQuem() { folha(`<h2>Conversa com quem?</h2><div class="sub">${esc(evAb.t)}</div>` + evFiC[evAb.t].ext.map((x, i) => op(esc(x.nome), x.novo ? 'Pessoa nova' : esc(x.igreja || 'Aba Externos'), 'evExt', i)).join('') + op('Procurar uma ficha', '', 'evFiBuscar')); }
+function evExt(i) {
+  const e = evAb, h = hojeISO(), x = evExX = i < 0 ? { nome: e.t.replace(/^\s*(conversa|almo[cç]o|jantar|caf[eé]|visita|reuni[aã]o|atendimento)\b[\s:.\-]*(com\s+)?/i, '').trim(), novo: true } : evFiC[e.t].ext[i], u = x.ult, k = 'ex|' + esc(x.novo ? '+' + e.t : x.nome) + '|';
+  folha(`<h2>Registrar conversa</h2>${x.novo ? `<label for="ex1">Nome</label><input id="ex1" data-k="${k}1" value="${esc(x.nome)}" autocomplete="off"><label for="ex2">Igreja ou instituição (opcional)</label><input id="ex2" data-k="${k}2" autocomplete="off">` : `<div class="nome">${esc(x.nome)}</div>`}<div class="sub">${esc([x.igreja, 'Aba Externos'].filter(Boolean).join(' · '))}</div>
+    ${u ? `<details style="margin-top:10px"><summary>Última conversa${u.dia ? ', ' + esc(u.dia) : ''}</summary><div class="sub" style="white-space:pre-wrap">${esc(u.txt)}${u.prox ? '\n\nPróximo passo: ' + esc(u.prox) : ''}</div></details>` : ''}
+    <label for="ex3">Dia da conversa</label><input type="date" id="ex3" data-k="${k}3" max="${h}" value="${e.d < h ? esc(e.d) : h}">
+    <label for="ex4">O que conversaram</label><textarea id="ex4" data-k="${k}4" style="min-height:110px"></textarea><button class="ditar" ${ac('ditar', 'ex4')}>${DIT_FALAR}</button><div class="sub" id="ex4Dit" role="status"></div>
+    <label for="ex5">Próximo passo (opcional)</label><input id="ex5" data-k="${k}5"><button class="botao" ${ac('evExtSalvar')}>Lançar na aba Externos</button>`);
+}
+function evExtSalvar(b) {
+  ditLargar(); const x = evExX, t = evAb.t, v = i => $('ex' + i) ? $('ex' + i).value.trim() : '', nome = x.novo ? v(1) : x.nome;
+  if (!nome) return aviso('Escreva o nome.', true); if (!v(3)) return aviso('Escolha o dia da conversa.', true); if (!v(4)) return aviso('Escreva o que conversaram.', true);
+  chamar('celExternoRegistrar', [{ nome, novo: !!x.novo, igreja: v(2), dia: v(3), texto: v(4), prox: v(5) }], () => { largarTudo('ex|' + (x.novo ? '+' + t : x.nome) + '|'); evFiC = {}; if (evExX === x) { evExX = null; fecharFolha(); } }, b);
+}
+function evFiDeQuem() { const l = evFiC[evAb.t].l; folha(`<h2>Registrar na ficha de quem?</h2><div class="sub">${esc(evAb.t)}</div>` + l.map(x => op(esc(x.nome), esc(x.cod), 'evFicha', x.cod, x.nome)).join('') + op('Outra pessoa', '', 'evFiOutro')); }
 function evFiBuscar() { const e = evAb; fecharFolha(); abrir('ficha'); fLimpa(); evFic = { cod: '', d: e.d, t: e.t }; $('fBusca').focus(); }
 // Visita de membro ou congregado usa o registro de visita, que também dá baixa na lista de Visitas.
 function evFicha(c, n) {
@@ -1155,7 +1173,7 @@ const semanaCartao = () => new Date().getDay() !== 5 ? '' : `<section><h2>Revis�
 function semConversa() { novo('evento'); if (!rascunho['e|2']) $('evn2').value = diaISO((9 - new Date().getDay()) % 7 || 7); }
 
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { ditar, evFicha, evFiDeQuem, evFiBuscar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { ditar, evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
