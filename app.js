@@ -32,7 +32,7 @@ function limpar() {
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; agD = evAb = hjD = tfAb = null; hjTodas = false; hjEv = []; agQ = agMes = ''; agN++; if ($('agRes')) { $('agRes').innerHTML = ''; $('agQ').value = ''; } rascunho = {}; adiado = {}; pend = {}; ids = {};
   feito = {}; tHoje = 0; pilha = []; mostrarTodos = soPG = false; ctLig = ''; fRec = []; oraAb = null; oraI = 0; $('fProc').hidden = false; oraAtual = 'lista'; ultimaBusca = '';
   visitas = reunioes = sumidos = abertos = null; suPedi = false; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
-  document.body.classList.remove('com-folha'); $('folha').innerHTML = ''; $('msg').className = 'msg'; $('msg').textContent = '';
+  document.body.classList.remove('com-folha'); $('folha').innerHTML = ''; $('fila').innerHTML = ''; $('msg').className = 'msg'; $('msg').textContent = '';
   ['hoje', 'contato', 'oracao', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'ideias', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
   ['fRes', 'fFicha', 'eRes'].forEach(p => { $(p).innerHTML = ''; }); $('fBusca').value = $('eBusca').value = '';
 }
@@ -151,6 +151,7 @@ function telaPin(nova) {
 function destrancar() { $('tranca').classList.remove('on'); $('tranca').firstElementChild.innerHTML = ''; $('app').inert = false; }
 async function entrar() {
   destrancar(); if (guardado) { rascunho = await decifrar(guardado).catch(() => ({})); guardado = null; }
+  fila().forEach(x => { if (x.st === 'indo') x.st = 'duvida'; }); filaVer();
   const h = await ler('gp_hoje').catch(() => null), fi = await ler('gp_fichas').catch(() => null); if (!K) return; fRec = Array.isArray(fi) ? fi : [];
   if (h && !feito.hoje) { $('hoje').dataset.hora = memHora(h.t); mostrar('hoje', h.d, true); }
   abrir('hoje', true); avIr(); avConferir();
@@ -299,7 +300,34 @@ function evNovo(b) {
   const v = i => $('evn' + i).value.trim(); if (!v(1)) return aviso('Escreva o nome do evento.', true);
   if (!v(2)) return aviso('Escolha o dia.', true);
   if (v(4) && !v(3)) return aviso('Preencha o início (o fim sozinho não vale).', true);
-  chamar('celEventoNovo', [{ titulo: v(1), dia: v(2), ini: v(3), fim: v(4), agenda: v(5), local: v(6), desc: v(7), sit: v(8) }], criado('hoje', 'e|'), b);
+  const o = { titulo: v(1), dia: v(2), ini: v(3), fim: v(4), agenda: v(5), local: v(6), desc: v(7), sit: v(8) }, ch = JSON.stringify(o);
+  if (fila().some(x => x.st === 'indo' && JSON.stringify(x.o) === ch)) return aviso('Este evento já está sendo lançado.', true);
+  fila().push({ o, st: 'indo', id: ids['celEventoNovo' + JSON.stringify([o])] || crypto.randomUUID() });
+  largarTudo('e|'); fecharFolha(); filaVer(); filaAnda();
+}
+// Evento novo: a folha fecha na hora e a gravação segue por trás, um evento de cada vez (gp-20).
+// A fila mora no rascunho: durante o bloqueio fica criptografada junto com ele.
+let filaOcup = -1; // vida em que há gravação andando
+const fila = () => rascunho.fila = rascunho.fila || [];
+async function filaAnda() {
+  if (filaOcup === vida) return; const x = fila().find(i => i.st === 'indo'); if (!x) return;
+  const v = filaOcup = vida; ids['celEventoNovo' + JSON.stringify([x.o])] = x.id;
+  try {
+    const r = await api('celEventoNovo', [x.o]); rascunho.fila = fila().filter(i => i !== x);
+    aviso((r && r.aviso) || 'Evento lançado na agenda.', r && r.falhou); feito.visitas = feito.reunioes = false;
+    if (atual === 'agenda') agCarregar(true); else feito.agenda = false;
+    if (r) mostrar('hoje', r); else if (atual === 'hoje') carregar('hoje'); else feito.hoje = false;
+  } catch (e) { if (e.velho || v !== vida) return; x.st = 'erro'; x.m = e.message; if (!e.rede) x.id = ''; }
+  filaOcup = -1; filaVer(); filaAnda();
+}
+function filaVer() {
+  $('fila').innerHTML = fila().map((x, i) => { const t = `<b>${esc(x.o.titulo)}</b>`; return x.st === 'indo' ? `<div class="fl">Lançando ${t}… Pode continuar usando o app.</div>`
+    : `<div class="fl ruim">${x.st === 'duvida' ? `O app foi bloqueado enquanto lançava ${t}. Confira na agenda se entrou.` : `Não confirmei ${t}: ${esc(x.m)} Confira na agenda antes de repetir.`}<div class="botoes"><button ${ac('filaVolta', i)}>Abrir de novo</button><button ${ac('filaTira', i)}>Dispensar</button></div></div>`; }).join('');
+}
+function filaTira(i) { fila().splice(i, 1); filaVer(); }
+function filaVolta(i) {
+  const [x] = fila().splice(i, 1), o = x.o; if (x.id) ids['celEventoNovo' + JSON.stringify([o])] = x.id;
+  [o.titulo, o.dia, o.ini, o.fim, o.agenda, o.local, o.desc, o.sit].forEach((c, n) => { rascunho['e|' + (n + 1)] = c; }); filaVer(); novo('evento');
 }
 function oraNovo(b) {
   if (!$('onNome').value.trim() || !$('onPed').value.trim()) return aviso('Preencha o nome e o pedido.', true);
@@ -1116,7 +1144,7 @@ const semanaCartao = () => new Date().getDay() !== 5 ? '' : `<section><h2>Revis�
 function semConversa() { novo('evento'); if (!rascunho['e|2']) $('evn2').value = diaISO((9 - new Date().getDay()) % 7 || 7); }
 
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, filaTira, filaVolta, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
