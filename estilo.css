@@ -177,5 +177,3 @@
   .tres { display:flex; gap:10px; margin-top:14px; } .tres button { flex:1; min-width:0; min-height:104px; padding:12px 6px; border:0; border-radius:16px; background:rgba(255,255,255,.13); color:#fff; font-size:15px; font-weight:600; }
   .tres b { display:block; font-size:34px; line-height:1.1; font-weight:300; font-variant-numeric:tabular-nums; } .tres b.tem { color:#ffd27a; } .tres span { display:block; margin-top:4px; } .tres small { display:block; font-size:13px; font-weight:400; color:#dcd9f5; }
   .nova .acoes > * { flex:1 1 auto; } .nova .quando + .quem { margin-top:4px; } .nova .acoes a { flex:1 1 0; }
-  .ditar { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; margin-top:8px; font:inherit; font-size:16px; font-weight:600; color:var(--roxo); background:var(--lilas); border:1px solid var(--roxo); border-radius:10px; }
-  .ditar.gravando { color:#fff; background:var(--verm); border-color:var(--verm); }

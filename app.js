@@ -28,7 +28,7 @@ const ler = (nome, k = K) => LS.getItem(nome) ? decifrar(LS.getItem(nome), k) : 
 function esquecer() { avSoltar(); soltarDigital(digGuardada()); ['gp_sal', 'gp_dig', 'gp_con', 'gp_hoje', 'gp_fichas', 'gp_erros', 'gp_login', 'gp_depois', 'gp_avisos'].forEach(k => LS.removeItem(k)); limpar(); guardado = null; }
 let guardado = null; // rascunhos durante o bloqueio, criptografados e só na memória
 function limpar() {
-  ditLargar(); evFic = evExX = null; evFiC = {};
+  evFic = evExX = null; evFiC = {};
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; agD = evAb = hjD = tfAb = null; hjTodas = false; hjEv = []; agQ = agMes = ''; agN++; if ($('agRes')) { $('agRes').innerHTML = ''; $('agQ').value = ''; } rascunho = {}; adiado = {}; pend = {}; ids = {};
   feito = {}; tHoje = 0; pilha = []; mostrarTodos = soPG = false; ctLig = ''; fRec = []; oraAb = null; oraI = 0; $('fProc').hidden = false; oraAtual = 'lista'; ultimaBusca = '';
   visitas = reunioes = sumidos = abertos = null; suPedi = false; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
@@ -157,7 +157,7 @@ async function entrar() {
 }
 let saiu = 0;
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { ditLargar(); saiu = Date.now(); return; }
+  if (document.hidden) { saiu = Date.now(); return; }
   if (!K) return;
   if (Date.now() - saiu > 5 * 60000) { const r = rascunho, k = K; limpar(); guardado = Object.keys(r).length ? await cifrar(r, k) : null; telaAbrir(); }
   else if (atual === 'hoje' && Date.now() - tHoje > 120000 && !digitando('hoje')) carregar('hoje');
@@ -217,7 +217,7 @@ const TITULOS = { hoje: 'Hoje', agenda: 'Agenda', contato: 'Contatos', oracao: '
 const DE_MAIS = ['agenda', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'enderecos', 'ideias', 'ceia', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
 let atual = 'hoje', pilha = [], feito = {};
 function abrir(p, raiz) {
-  ditLargar(); if (p !== 'ficha') evFic = null;
+  if (p !== 'ficha') evFic = null;
   if (p === 'outros') { botoesAcesso(); avTela(); maCarregar(); }
   if (!raiz && p !== atual) pilha.push(atual);
   atual = p; const aba = DE_MAIS.includes(p) ? 'outros' : p;
@@ -274,8 +274,8 @@ function largarTudo(pre) { Object.keys(rascunho).forEach(k => { if (k.startsWith
 // ---------- botão +: cria de qualquer tela ----------
 let agendas = [];
 const REPETIR = '<option value="">Não repete</option>' + ['Diária', 'Semanal', 'Quinzenal', 'Mensal', 'Anual'].map(x => `<option>${x}</option>`).join('');
-function folha(h) { ditLargar(); $('folha').innerHTML = h; document.body.classList.add('com-folha'); $('folha').scrollTop = 0; restaurar($('folha')); }
-function fecharFolha() { if (dit && $('folha').contains(dit.campo)) ditLargar(); document.body.classList.remove('com-folha'); }
+function folha(h) { $('folha').innerHTML = h; document.body.classList.add('com-folha'); $('folha').scrollTop = 0; restaurar($('folha')); }
+function fecharFolha() { document.body.classList.remove('com-folha'); }
 const op = (t, s, ...a) => `<button class="opcao" ${ac(...a)}>${t}${s ? `<small>${s}</small>` : ''}</button>`;
 function menuNovo() { folha('<h2>Novo</h2>' + op('Tarefa', 'Entra na sua lista', 'novo', 'tarefa') + op('Evento', 'Entra na agenda', 'novo', 'evento') + op('Pedido de oração', '', 'novo', 'oracao') + op('Visitante', 'Cadastro e lembretes', 'novo', 'visitante') + op('Visita', 'Agendar ou registrar', 'visOutra') + op('Reunião', 'Agendar ou registrar', 'reMenu') + op('Registro na ficha', 'Conversa, mensagem, hospital…', 'novo', 'registro') + op('Ideia', '', 'novo', 'ideia')); }
 function novo(t) {
@@ -488,11 +488,11 @@ function evExt(i) {
   folha(`<h2>Registrar conversa</h2>${x.novo ? `<label for="ex1">Nome</label><input id="ex1" data-k="${k}1" value="${esc(x.nome)}" autocomplete="off"><label for="ex2">Igreja ou instituição (opcional)</label><input id="ex2" data-k="${k}2" autocomplete="off">` : `<div class="nome">${esc(x.nome)}</div>`}<div class="sub">${esc([x.igreja, 'Aba Externos'].filter(Boolean).join(' · '))}</div>
     ${u ? `<details style="margin-top:10px"><summary>Última conversa${u.dia ? ', ' + esc(u.dia) : ''}</summary><div class="sub" style="white-space:pre-wrap">${esc(u.txt)}${u.prox ? '\n\nPróximo passo: ' + esc(u.prox) : ''}</div></details>` : ''}
     <label for="ex3">Dia da conversa</label><input type="date" id="ex3" data-k="${k}3" max="${h}" value="${e.d < h ? esc(e.d) : h}">
-    <label for="ex4">O que conversaram</label><textarea id="ex4" data-k="${k}4" style="min-height:110px"></textarea><button class="ditar" ${ac('ditar', 'ex4')}>${DIT_FALAR}</button><div class="sub" id="ex4Dit" role="status"></div>
+    <label for="ex4">O que conversaram</label><textarea id="ex4" data-k="${k}4" style="min-height:110px"></textarea>${DITAR}
     <label for="ex5">Próximo passo (opcional)</label><input id="ex5" data-k="${k}5"><button class="botao" ${ac('evExtSalvar')}>Lançar na aba Externos</button>`);
 }
 function evExtSalvar(b) {
-  ditLargar(); const x = evExX, t = evAb.t, v = i => $('ex' + i) ? $('ex' + i).value.trim() : '', nome = x.novo ? v(1) : x.nome;
+  const x = evExX, t = evAb.t, v = i => $('ex' + i) ? $('ex' + i).value.trim() : '', nome = x.novo ? v(1) : x.nome;
   if (!nome) return aviso('Escreva o nome.', true); if (!v(3)) return aviso('Escolha o dia da conversa.', true); if (!v(4)) return aviso('Escreva o que conversaram.', true);
   chamar('celExternoRegistrar', [{ nome, novo: !!x.novo, igreja: v(2), dia: v(3), texto: v(4), prox: v(5) }], () => { largarTudo('ex|' + (x.novo ? '+' + t : x.nome) + '|'); evFiC = {}; if (evExX === x) { evExX = null; fecharFolha(); } }, b);
 }
@@ -641,63 +641,8 @@ function filtrar(p) {
 }
 document.addEventListener('input', e => { if (e.target.id === 'ctQ') filtrar('contato'); if (e.target.id === 'oraQ') filtrar('oracao'); });
 
-// ---------- ditado: a fala vira texto no campo; nada é gravado na ficha sem o toque em Lançar ----------
-// Quem transcreve é o serviço de voz do navegador. Uma frase por vez, religando sozinho: no Android o modo contínuo repete frases.
-const DIT_FALAR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg><span>Ditar</span>';
-const DIT_PARAR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1"/></svg><span>Parar</span>';
-const DIT_TECLADO = 'O ditado do app não funcionou aqui. Toque no campo e use o microfone do teclado.';
-const DIT_ERROS = { 'not-allowed': 'O microfone está bloqueado. Libere o microfone para este site nas permissões do navegador, ou use o microfone do teclado.', 'audio-capture': 'O microfone não respondeu. Veja se outro app está usando.', network: 'Sem conexão com o serviço de voz. O que já foi escrito está no campo.' };
-const DIT_SINAIS = [['ponto de interrogação', '?'], ['ponto de exclamação', '!'], ['ponto final', '.'], ['dois pontos', ':'], ['vírgula', ','], ['novo parágrafo', '\n'], ['nova linha', '\n']];
-let dit = null;
-const ditMaiuscula = t => t.replace(/^\s*\p{L}/u, x => x.toUpperCase());
-function ditSinais(t) {
-  for (const [f, s] of DIT_SINAIS) t = t.replace(new RegExp('\\s*(?<!\\p{L})' + f + '(?!\\p{L})[.,]?\\s*(\\p{L})?', 'giu'), (_, l) => s + (s === '\n' ? '' : ' ') + (l ? (/[,:]/.test(s) ? l : l.toUpperCase()) : ''));
-  return t.replace(/ +$/, '');
-}
-function ditJuntar(base, fala) {
-  let t = ditSinais(fala.trim()); if (!t) return base;
-  if (!base.trim() || /[.!?\n]\s*$/.test(base)) t = ditMaiuscula(t);
-  return base + (base && !/\s$/.test(base) && !/^[\s.,!?:]/.test(t) ? ' ' : '') + t;
-}
-// Alguns Androids devolvem a mesma frase crescendo em vários resultados: fica só a última.
-function ditFala(rs) { let t = ''; for (const r of rs) { const n = r[0].transcript.trim(); if (n) t = norm(n).startsWith(norm(t)) ? n : t + ' ' + n; } return t; }
-function ditMostrar(d, fala) { const c = d.campo; c.value = ditJuntar(d.base, fala); c.dispatchEvent(new Event('input', { bubbles: true })); c.style.height = 'auto'; c.style.height = c.scrollHeight + 2 + 'px'; }
-function ditTela(d, t) { d.nota.textContent = t; }
-function ditFim(d, erro) {
-  if (dit !== d) return; dit = null; clearTimeout(d.t); clearTimeout(d.tp);
-  if (d.rec) { d.rec.onresult = d.rec.onerror = d.rec.onend = d.rec.onstart = null; try { d.rec.abort(); } catch { } }
-  d.campo.readOnly = false; d.b.classList.remove('gravando'); d.b.innerHTML = DIT_FALAR; d.b.disabled = false;
-  ditTela(d, d.campo.value.trim() ? 'Confira o texto antes de lançar.' : ''); if (erro) aviso(erro, true);
-}
-// Para na hora (saiu da tela, bloqueou ou lançou): fica o texto que já aparecia.
-function ditLargar() { if (dit) ditFim(dit); }
-function ditar(id, b) {
-  if (dit) { const d = dit; if (d.parando) return; d.parando = true; b.disabled = true; ditTela(d, 'Terminando…'); d.tp = setTimeout(() => ditFim(d), 3000); try { if (d.rec) return d.rec.stop(); } catch { } return ditFim(d); }
-  const campo = $(id), nota = $(id + 'Dit'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { campo.focus(); return aviso(DIT_TECLADO, true); }
-  if (!navigator.onLine) return aviso('Sem internet, o ditado não funciona.', true);
-  const d = dit = { SR, campo, nota, b, base: campo.value, vazias: 0 };
-  campo.readOnly = true; campo.blur(); b.classList.add('gravando'); b.innerHTML = DIT_PARAR; ditTela(d, 'Abrindo o microfone…');
-  d.t = setTimeout(() => ditTela(d, 'Se o navegador perguntar, permita o microfone. Se nada acontecer, toque em Parar e use o microfone do teclado.'), 6000);
-  ditOuvir(d);
-}
-function ditOuvir(d) {
-  if (dit !== d) return; const r = d.rec = new d.SR(); let fala = '';
-  r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-  r.onstart = () => { clearTimeout(d.t); if (!d.parando) ditTela(d, 'Ouvindo… pode falar.'); };
-  r.onresult = e => { fala = ditFala(e.results); ditMostrar(d, fala); };
-  r.onerror = e => {
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    ditFim(d, DIT_ERROS[e.error] || DIT_TECLADO);
-  };
-  r.onend = () => {
-    if (dit !== d) return; d.rec = null; d.base = d.campo.value; d.vazias = fala ? 0 : d.vazias + 1;
-    if (d.parando) return ditFim(d);
-    if (d.vazias >= 3) return ditFim(d, 'Parei de ouvir: não veio nenhuma fala.');
-    d.t = setTimeout(() => ditOuvir(d), 150);
-  };
-  try { r.start(); } catch { ditFim(d, DIT_TECLADO); }
-}
+// Ditado: pelo microfone do teclado, que ouve a fala corrida (o botão Ditar do app errava mais e saiu em 29.12.26).
+const DITAR = '<div class="sub">Para ditar, toque no campo e use o microfone do teclado.</div>';
 
 // ---------- Fichas: quem eu procuro? ----------
 let ficha = null, tBusca, ultimaBusca = '', fRec = [];
@@ -705,7 +650,7 @@ let ficha = null, tBusca, ultimaBusca = '', fRec = [];
 const fLinha = x => `<button class="lin" ${ac('abrirFicha', String(x.cod))}><span class="vt">${esc(x.nome)}<span class="sub">${esc([x.cod, x.tipo].filter(Boolean).join(' · '))}</span></span>${IC.seta}</button>`;
 function fInicio() { $('fRes').innerHTML = fRec.length ? `<section><h2>Abertas há pouco</h2>${fRec.map(fLinha).join('')}</section>` : '<section><div class="vazio">As fichas que você abrir ficam aqui, para voltar a elas com um toque.</div></section>'; }
 function fLembrar(f) { fRec = [{ cod: f.cod, nome: f.nome }, ...fRec.filter(x => x.cod !== f.cod)].slice(0, 8); guardar('gp_fichas', fRec).catch(() => { }); }
-function fLimpa() { ditLargar(); evFic = null; fVez++; ficha = null; ultimaBusca = ''; $('fBusca').value = ''; $('fFicha').innerHTML = ''; $('fProc').hidden = false; fInicio(); topoSeta(); }
+function fLimpa() { evFic = null; fVez++; ficha = null; ultimaBusca = ''; $('fBusca').value = ''; $('fFicha').innerHTML = ''; $('fProc').hidden = false; fInicio(); topoSeta(); }
 $('fBusca').addEventListener('input', () => {
   clearTimeout(tBusca); const q = ultimaBusca = $('fBusca').value.trim(); if (q.length < 2) return fInicio();
   tBusca = setTimeout(() => {
@@ -720,11 +665,10 @@ function abrirFicha(c) {
   chamar('celFicha', [c], f => { if (v === fVez) { fLembrar(f); desenharFicha(f); } }, null, () => { if (v === fVez) $('fFicha').innerHTML = `<div class="cartao"><button class="botao leve" style="margin-top:0" ${ac('abrirFicha', c)}>Tentar de novo</button></div>`; });
 }
 function desenharFicha(f) {
-  ditLargar();
   ficha = f; const ev = evFic && evFic.cod === String(f.cod) ? evFic : null, k = 'fr|' + esc(f.cod) + '|', r = 'fr|' + f.cod + '|', ti = f.tipos || [], bot = telBotoes(f.tels) + (/^[MC]-/.test(f.cod) ? `<button ${ac('visAgendar', String(f.cod), f.nome)}>Agendar visita</button>` : '');
   $('fFicha').innerHTML = `<div class="alto"><div class="quando">${esc(f.cod)}</div><div class="quem">${esc(f.nome)}</div>${f.info ? `<div class="onde">${esc(f.info)}</div>` : ''}<div class="onde">Acompanha: ${esc(f.acomp || con.eu)}</div>${bot ? `<div class="acoes varias">${bot}</div>` : ''}</div>
     <div class="corpo2"><section><h2>Novo registro</h2>${ev ? `<div class="sub" style="margin-bottom:8px">Do evento: ${esc(ev.t)}</div>${ev.d < hojeISO() ? `<label for="frDia" style="margin-top:0">Dia da conversa</label><input type="date" id="frDia" max="${hojeISO()}" value="${esc(ev.d)}" style="margin-bottom:8px">` : ''}` : ''}<textarea id="frTxt" data-k="${k}1" aria-label="Novo registro" placeholder="O que aconteceu na visita ou conversa"></textarea>
-    <button class="ditar" id="frDit" ${ac('ditar', 'frTxt')}>${DIT_FALAR}</button><div class="sub" id="frTxtDit" role="status"></div>
+    ${DITAR}
     ${ti.length && ti.length < 10 ? `<input type="hidden" id="frTipo" data-k="${k}2"><div class="chips" role="group" aria-label="Tipo">${ti.map(t => `<button data-t="${esc(t)}" ${ac('frTp', t)}>${esc(t)}</button>`).join('')}</div>` : `<label for="frTipo">Tipo</label>${ti.length ? `<select id="frTipo" data-k="${k}2"><option value=""></option>${ti.map(t => `<option>${esc(t)}</option>`).join('')}</select>` : `<input id="frTipo" data-k="${k}2">`}`}
     <details${rascunho[r + 3] || rascunho[r + 4] ? ' open' : ''}><summary>Tema e o que ficou combinado</summary><label for="frTema">Tema</label><input id="frTema" data-k="${k}3"><label for="frComb">Ficou combinado</label><input id="frComb" data-k="${k}4" placeholder="Aparece em O que ficou em aberto"></details><button class="botao" ${ac('fichaRegistrar')}>Lançar na ficha</button></section>
     <div id="fEnd"></div><section><h2>Histórico</h2>${f.regs.map((x, i) => `<div class="hist"><div class="sub"><b>${esc(x.data)}</b> ${esc([x.tipo, x.tema].filter(Boolean).join(' · '))}</div><div class="corta" id="frg_${i}">${esc(x.txt)}</div>${String(x.txt).length > 220 ? `<button class="link" ${ac('extra', 'frg_' + i)}>Ver tudo ou menos</button>` : ''}</div>`).join('') || '<div class="vazio">Sem registros.</div>'}</section></div>`;
@@ -732,7 +676,7 @@ function desenharFicha(f) {
 }
 function frChips() { const v = $('frTipo').value; $('fFicha').querySelectorAll('.chips button').forEach(b => { const s = b.dataset.t === v; b.classList.toggle('ativo', s); b.setAttribute('aria-pressed', s); }); }
 function frTp(t) { const i = $('frTipo'); i.value = i.value === t ? '' : t; rascunho['fr|' + ficha.cod + '|2'] = i.value; frChips(); }
-function fichaRegistrar(b) { ditLargar(); const c = ficha.cod, t = $('frTxt').value; if (!t.trim()) return aviso('Escreva o registro.', true); const m = $('frComb').value.trim(), a = [c, t, $('frTipo').value, $('frTema').value], dia = $('frDia') ? $('frDia').value : hojeISO(); if (!dia) return aviso('Escolha o dia da conversa.', true); if (m) a.push(m); if (dia !== hojeISO()) a.push(dia); chamar(m ? 'celFichaCombinado' : 'celFichaRegistrar', a, d => { evFic = null; largarTudo('fr|' + c + '|'); suVelho(); if (ficha && ficha.cod === c) desenharFicha(d); }, b); }
+function fichaRegistrar(b) { const c = ficha.cod, t = $('frTxt').value; if (!t.trim()) return aviso('Escreva o registro.', true); const m = $('frComb').value.trim(), a = [c, t, $('frTipo').value, $('frTema').value], dia = $('frDia') ? $('frDia').value : hojeISO(); if (!dia) return aviso('Escolha o dia da conversa.', true); if (m) a.push(m); if (dia !== hojeISO()) a.push(dia); chamar(m ? 'celFichaCombinado' : 'celFichaRegistrar', a, d => { evFic = null; largarTudo('fr|' + c + '|'); suVelho(); if (ficha && ficha.cod === c) desenharFicha(d); }, b); }
 
 // ---------- Oração: por quem eu oro agora? ----------
 let oracao = null, soPG = false, oraAtual = 'lista', leitura = null, oraI = 0, oraAb = null;
@@ -847,7 +791,7 @@ function visSalvarAg(c, mudar, b) { if (!$('va1').value) return aviso('Escolha o
 function visRegistrar(c, n, dia, quem) {
   const k = 'vr|' + esc(c) + '|', h = hojeISO(); if (typeof dia !== 'string' || dia > h) dia = h; if (typeof quem !== 'string') quem = con.eu;
   folha(`<h2>Registrar visita</h2><div class="nome">${esc(n)}</div><div class="duas"><div><label for="vr1">Dia</label><input type="date" id="vr1" data-k="${k}1" max="${h}" value="${dia}"></div><div><label for="vr2">Quem foi</label><select id="vr2" data-k="${k}2">${opcoes(comEla(equipe()), quem)}</select></div></div>
-    <label for="vr3">Como foi</label><textarea id="vr3" data-k="${k}3" style="min-height:110px"></textarea><button class="ditar" ${ac('ditar', 'vr3')}>${DIT_FALAR}</button><div class="sub" id="vr3Dit" role="status"></div><label for="vr4">Tema (opcional)</label><input id="vr4" data-k="${k}4">
+    <label for="vr3">Como foi</label><textarea id="vr3" data-k="${k}3" style="min-height:110px"></textarea>${DITAR}<label for="vr4">Tema (opcional)</label><input id="vr4" data-k="${k}4">
     <label for="vr5">Próximo passo</label><select id="vr5" data-k="${k}5"><option value="">Nenhum</option><option value="tarefa">Criar tarefa</option><option value="oracao">Lançar pedido de oração</option><option value="retorno">Marcar retorno</option></select>
     <div id="vrT"><label for="vr6">Texto</label><input id="vr6" data-k="${k}6"></div><div id="vrD" class="duas"><div><label for="vr7">Dia</label><input type="date" id="vr7" data-k="${k}7" min="${h}"></div><div id="vrH"><label for="vr8">Hora</label><input type="time" id="vr8" data-k="${k}8"></div></div>
     <button class="botao" ${ac('visSalvarReg', c)}>Lançar na ficha</button>`); vrTroca();
@@ -855,7 +799,6 @@ function visRegistrar(c, n, dia, quem) {
 function vrTroca() { const v = $('vr5').value, m = (i, s) => { $(i).style.display = s ? '' : 'none'; }; m('vrT', v === 'tarefa' || v === 'oracao'); m('vrD', v === 'tarefa' || v === 'retorno'); m('vrH', v === 'retorno'); }
 document.addEventListener('change', e => { if (e.target.id === 'vr5') vrTroca(); });
 function visSalvarReg(c, b) {
-  ditLargar();
   const v = i => $('vr' + i).value.trim(), t = v(5); if (!v(1)) return aviso('Escolha o dia da visita.', true); if (!v(3)) return aviso('Escreva como foi a visita.', true);
   if ((t === 'tarefa' || t === 'oracao') && !v(6)) return aviso('Escreva o texto do próximo passo.', true); if ((t === 'tarefa' || t === 'retorno') && !v(7)) return aviso('Escolha o dia do próximo passo.', true);
   chamar('celVisitaRegistrar', [{ cod: c, dia: v(1), quem: v(2), texto: v(3), tema: v(4), prox: { tipo: t, texto: v(6), dia: v(7), hora: v(8) } }], feitoV('vr|' + c + '|', visAba), b);
@@ -1173,7 +1116,7 @@ const semanaCartao = () => new Date().getDay() !== 5 ? '' : `<section><h2>Revis�
 function semConversa() { novo('evento'); if (!rascunho['e|2']) $('evn2').value = diaISO((9 - new Date().getDay()) % 7 || 7); }
 
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { ditar, evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
