@@ -31,9 +31,9 @@ function limpar() {
   evFic = evExX = null; evFiC = {};
   vida++; K = con = null; contatos = oracao = ficha = leitura = chamadas = aberta = ends = null; ideias = []; tarefas = []; agendas = []; agD = evAb = hjD = tfAb = null; hjTodas = false; hjEv = []; agQ = agMes = ''; agN++; if ($('agRes')) { $('agRes').innerHTML = ''; $('agQ').value = ''; } rascunho = {}; adiado = {}; pend = {}; ids = {};
   feito = {}; tHoje = 0; pilha = []; mostrarTodos = soPG = false; ctLig = ''; fRec = []; oraAb = null; oraI = 0; $('fProc').hidden = false; oraAtual = 'lista'; ultimaBusca = '';
-  visitas = reunioes = sumidos = abertos = null; suPedi = false; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
+  visitas = reunioes = sumidos = abertos = anivs = servem = null; suPedi = anPedi = false; seArea = ''; abAba = ''; abN = 8; abVer = ''; visAba = 'sug'; reAba = 'ag'; visN = 5; reAberto = ''; reAuto = ''; reTar = 0;
   document.body.classList.remove('com-folha'); $('folha').innerHTML = ''; $('fila').innerHTML = ''; $('msg').className = 'msg'; $('msg').textContent = '';
-  ['hoje', 'contato', 'oracao', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'ideias', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
+  ['hoje', 'contato', 'oracao', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'ideias', 'aniversarios', 'servir', 'script'].forEach(p => { $(p).innerHTML = '<div class="carregando">Carregando…</div>'; $(p).classList.remove('antigo', 'falhou'); });
   ['fRes', 'fFicha', 'eRes'].forEach(p => { $(p).innerHTML = ''; }); $('fBusca').value = $('eBusca').value = '';
 }
 
@@ -167,7 +167,7 @@ document.addEventListener('visibilitychange', async () => {
 const memHora = t => { const d = new Date(t), hm = dois(d.getHours()) + ':' + dois(d.getMinutes()); return d.toDateString() === new Date().toDateString() ? 'hoje, ' + hm : dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + ' ' + hm; };
 
 // ---------- conversa com a planilha ----------
-const LEITURA = ['celHoje', 'celAgenda', 'celEventoAbrir', 'celEventoFichas', 'celEventoSerie', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'celSumidos', 'celAbertos', 'celCeia', 'sair', 'sairDeTodos', 'avisoChave', 'avisoLigar', 'avisoDesligar', 'avisoTeste'];
+const LEITURA = ['celHoje', 'celAgenda', 'celEventoAbrir', 'celEventoFichas', 'celEventoSerie', 'celContatos', 'celFichasBuscar', 'celFicha', 'celOracao', 'celOracaoPGLer', 'celChamadas', 'celChamada', 'celPedidos', 'celIdeias', 'celEnderecos', 'celVisitas', 'celReunioes', 'celSumidos', 'celAbertos', 'celCeia', 'celAniversarios', 'celServir', 'sair', 'sairDeTodos', 'avisoChave', 'avisoLigar', 'avisoDesligar', 'avisoTeste'];
 let ids = {};
 async function pedir(corpo) {
   const ab = new AbortController(), t = setTimeout(() => ab.abort(), 70000); let o;
@@ -214,8 +214,8 @@ function aviso(t, erro) { const m = $('msg'); m.textContent = t; m.className = '
 function confirma(b, t, verde) { if (b.classList.contains('confirmar')) return true; b.classList.add('confirmar'); if (verde) b.classList.add('cv'); b.textContent = t; return false; }
 
 // ---------- navegação ----------
-const TITULOS = { hoje: 'Hoje', agenda: 'Agenda', contato: 'Contatos', oracao: 'Oração', ficha: 'Fichas', outros: 'Mais', visitas: 'Visitas', reunioes: 'Reuniões', sumidos: 'Quem está sumindo', abertos: 'O que ficou em aberto', chamadas: 'Chamadas', enderecos: 'Endereços', ideias: 'Ideias', ceia: 'Ceia', script: 'Rotinas da planilha' };
-const DE_MAIS = ['agenda', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'enderecos', 'ideias', 'ceia', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
+const TITULOS = { hoje: 'Hoje', agenda: 'Agenda', contato: 'Contatos', oracao: 'Oração', ficha: 'Fichas', outros: 'Mais', visitas: 'Visitas', reunioes: 'Reuniões', sumidos: 'Quem está sumindo', abertos: 'O que ficou em aberto', chamadas: 'Chamadas', enderecos: 'Endereços', ideias: 'Ideias', ceia: 'Ceia', aniversarios: 'Aniversários', servir: 'Quem quer servir', script: 'Rotinas da planilha' };
+const DE_MAIS = ['agenda', 'visitas', 'reunioes', 'sumidos', 'abertos', 'chamadas', 'enderecos', 'ideias', 'ceia', 'aniversarios', 'servir', 'script'], SEM_ATUALIZAR = ['ficha', 'outros', 'enderecos'];
 let atual = 'hoje', pilha = [], feito = {};
 function abrir(p, raiz) {
   if (p !== 'ficha') evFic = null;
@@ -231,7 +231,7 @@ function abrir(p, raiz) {
 // Dentro de uma ficha, ou lendo e orando, a seta volta para a lista da própria aba.
 const dentro = () => atual === 'ficha' ? $('fProc').hidden : atual === 'oracao' && oraAtual !== 'lista';
 function topoSeta() { $('topo').classList.toggle('sub-tela', pilha.length > 0 || dentro()); $('mais2').hidden = dentro(); }
-const TELAS = { hoje: 'celHoje', contato: 'celContatos', oracao: 'celOracao', visitas: 'celVisitas', reunioes: 'celReunioes', sumidos: 'celSumidos', abertos: 'celAbertos', chamadas: 'celChamadas', ideias: 'celIdeias', ceia: 'celCeia', script: 'celPedidos' };
+const TELAS = { hoje: 'celHoje', contato: 'celContatos', oracao: 'celOracao', visitas: 'celVisitas', reunioes: 'celReunioes', sumidos: 'celSumidos', abertos: 'celAbertos', chamadas: 'celChamadas', ideias: 'celIdeias', ceia: 'celCeia', aniversarios: 'celAniversarios', servir: 'celServir', script: 'celPedidos' };
 function carregar(p) {
   if (p === 'ficha') { feito.ficha = true; return fInicio(); }
   if (p === 'enderecos') { feito[p] = true; endCarregar(desenharEnderecos); return setTimeout(() => $('eBusca').focus(), 50); }
@@ -408,8 +408,8 @@ DES.hoje = d => {
   const c = d.contatos, meta = Math.max(0, c.total - c.fila), f = Number(c.feitos) || 0;
   h += '<section class="pessoas">';
   if (meta) h += `<button class="vai" ${ac('abrir', 'contato')}><span class="vt">Contatos de hoje<span class="sub">${f >= meta ? `${f} feitos, meta cumprida` : `${f} de ${meta} feitos`}</span></span>${IC.seta}<span class="passos" aria-hidden="true">${Array.from({ length: Math.min(meta, 14) }, (_, i) => `<i${i < f ? ' class="ok"' : ''}></i>`).join('')}</span></button>`;
-  h += '<div id="hSu"></div></section></div>';
-  $('hoje').innerHTML = h; hjRel = hjChave(prox); suHoje();
+  h += '<div id="hAn"></div><div id="hSu"></div></section></div>';
+  $('hoje').innerHTML = h; hjRel = hjChave(prox); suHoje(); anHoje();
 };
 // O "Daqui a 1 h 12 min" anda sozinho; quando o compromisso começa ou termina, a tela se refaz.
 let hjRel = '';
@@ -946,6 +946,45 @@ function suFalei(i) {
 }
 function suSalvar(i, b) { const x = sumidos.itens[i]; chamar('celSumidoFalei', [{ ...suDe(x), cod: x.cod, texto: $('suT') ? $('suT').value : '' }], d => { delete rascunho['su|' + x.turma + '|' + x.nome]; fecharFolha(); mostrar('sumidos', d); }, b); }
 
+// ---------- Aniversários ----------
+let anivs = null, anPedi = false;
+const anNome = n => String(n).replace(/\s*\(.*?\)/g, '').trim();
+const anDia = x => x.falta === 0 ? 'Hoje' : x.falta === 1 ? 'Amanhã' : x.falta === -1 ? 'Ontem' : diaBr(x.dia);
+// Menor de idade: sem mensagem pronta, porque o telefone costuma ser dos pais.
+function anBotoes(x) {
+  if (x.menor || x.falta > 0) return telBotoes(x.tels);
+  const t = `Olá, ${anNome(x.nome).split(' ')[0]}! Aqui é o Pr. ${con.eu}, da PIBI. ${x.falta ? 'Seu aniversário foi há poucos dias, e quero deixar o meu abraço.' : 'Feliz aniversário!'} Agradeço a Deus pela sua vida e oro para que ele abençoe este novo ano.`;
+  return telBotoes(x.tels).replace(/href="(https:\/\/wa\.me\/\d+)"/g, (m, u) => `href="${u}?text=${esc(encodeURIComponent(t))}"`);
+}
+const anCartao = x => `<div class="cartao"><div class="nome">${esc(x.nome)}</div><div class="sub">${esc([anDia(x), x.idade ? (x.falta < 0 ? 'fez ' : 'faz ') + x.idade : '', x.tipo].filter(Boolean).join(' · '))}</div>${x.menor ? '<div class="sub">Menor de idade: o telefone pode ser dos pais.</div>' : ''}<div class="botoes">${anBotoes(x)}<button ${ac('abrirFicha', x.cod)}>Abrir ficha</button></div></div>`;
+// Na tela Hoje: só quem faz anos hoje. Lido depois que a tela já abriu e nunca guardado no celular.
+function anHoje() {
+  const c = $('hAn'); if (!c) return; const l = anivs && anivs.de === hojeISO() ? anivs.itens.filter(x => x.falta === 0) : [];
+  c.innerHTML = l.length ? `<button class="vai" ${ac('abrir', 'aniversarios')}><span class="vt">Aniversário hoje<span class="sub">${esc(l.map(x => anNome(x.nome)).join(', '))}</span></span>${IC.seta}</button>` : '';
+  if (!K || anPedi === hojeISO()) return; anPedi = hojeISO(); const v = vida;
+  api('celAniversarios', []).then(d => { if (v === vida && d) { d.de = hojeISO(); anivs = d; anHoje(); } }).catch(() => { if (v === vida) anPedi = false; });
+}
+DES.aniversarios = d => {
+  d.de = d.de || hojeISO(); anivs = d; anPedi = d.de; anHoje();
+  const g = (t, l) => l.length ? `<h2 class="tg">${t}</h2>${l.map(anCartao).join('')}` : '', i = d.itens;
+  $('aniversarios').innerHTML = (g('Hoje', i.filter(x => !x.falta)) || '<div class="cartao">Ninguém faz aniversário hoje.</div>') + g('Próximos 7 dias', i.filter(x => x.falta > 0 && x.falta < 8)) + g('Últimos 7 dias', i.filter(x => x.falta < 0).reverse()) + g('Mais adiante', i.filter(x => x.falta > 7)) +
+    (d.dif.length ? `<details class="cartao"><summary>Datas que não batem (${d.dif.length})</summary>${d.dif.map(x => `<button class="linha" ${ac('abrirFicha', x.cod)}>${esc(x.nome)}<small>Aniversário ${esc(x.a)}, nascimento ${esc(x.b)}</small></button>`).join('')}</details>` : '') +
+    (d.sem.length ? `<details class="cartao"><summary>Sem data na planilha (${d.sem.length})</summary>${d.sem.map(x => `<button class="linha" ${ac('abrirFicha', x.cod)}>${esc(x.nome)}</button>`).join('')}</details>` : '');
+};
+
+// ---------- Quem quer servir ----------
+let servem = null, seArea = '';
+const SE = [['Música', /music|louvor|\bsom\b/], ['Crianças e ensino', /crian|infan|kids|bercar|ensin|e\.?b\.?d|adolesc/], ['Jovens', /juven|jove/], ['Recepção', /recep/], ['Cozinha', /cozinh|cantina|aliment/], ['Mídia e informática', /midia|tecnolog|informat/], ['Aconselhamento', /aconselh|discipul/], ['Apoio', /transito|limpeza|decora|event|obras|onde|no que|qualquer|apoio/]];
+function seTroca(a) { seArea = seArea === a ? '' : a; mostrar('servir', servem, false, true); }
+const seCartao = x => `<div class="cartao"><div class="nome">${esc(x.nome)}</div><div class="sub">${esc(x.tipo)}</div><div class="ende">${esc(x.area)}</div><div class="botoes">${telBotoes(x.tels)}<button ${ac('abrirFicha', x.cod)}>Abrir ficha</button></div></div>`;
+DES.servir = d => {
+  servem = d; const tem = (x, r) => r.test(norm(x.area)), r = (SE.find(s => s[0] === seArea) || [])[1];
+  const ch = SE.map(([n, e]) => [n, d.itens.filter(x => tem(x, e)).length]).filter(c => c[1]);
+  const l = r ? d.itens.filter(x => tem(x, r)) : d.itens;
+  $('servir').innerHTML = `<div class="sub" style="margin:0 2px 10px">O que cada um respondeu no cadastro. Confirme antes de escalar: a resposta pode ser antiga.</div><div class="chips" role="group" aria-label="Área">${ch.map(([n, q]) => `<button class="${n === seArea ? 'ativo' : ''}" aria-pressed="${n === seArea}" ${ac('seTroca', n)}>${n} (${q})</button>`).join('')}</div>` +
+    l.map(seCartao).join('') + (!r && d.indecisos.length ? `<h2 class="tg">Ainda não decidiram</h2>${d.indecisos.map(seCartao).join('')}` : '') + `<div class="sub" style="margin:0 2px 8px">${plural(d.semResposta, 'pessoa está', 'pessoas estão')} sem essa resposta na planilha.</div>`;
+};
+
 // ---------- O que ficou em aberto ----------
 let abertos = null, abAba = '', abN = 8, abVer = '';
 DES.abertos = d => {
@@ -1144,7 +1183,7 @@ const semanaCartao = () => new Date().getDay() !== 5 ? '' : `<section><h2>Revis�
 function semConversa() { novo('evento'); if (!rascunho['e|2']) $('evn2').value = diaISO((9 - new Date().getDay()) % 7 || 7); }
 
 const extra = id => $(id).classList.toggle('aberto');
-const AC = { evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, filaTira, filaVolta, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
+const AC = { evFicha, evFiDeQuem, evFiBuscar, evFiOutro, evExt, evExtDeQuem, evExtSalvar, avLigar, avDesligar, avTeste, semConversa, raiz2: p => { fecharFolha(); pilha = []; abrir(p); }, abrir: p => abrir(p), recarregar, menuNovo, novo, fecharFolha, extra, hjMais, hjLocal, tfMenu, tfMarcar, tfMarcarDe, tfMarcarOk, agIr, agAbrir, agPassados, agLimpar, hjAbrir, evSalvar, evExcluir, ceAbrir, ceEvento, ceTroca, ceSalvar, tfNova, evNovo, filaTira, filaVolta, oraNovo, vnSalvar, vnFicha, vnFim, tfFeita, tfAdiar, ctAbrir, ctFicha, frTp, oraAbrir, oraVai, ctTodos, ctAcao, ctExcluir, ctTarefa, abrirFicha, fichaRegistrar, oraModo, oraFiltro, oraPG, oraAcao, gratMencionar, pgOrado, chCriar, chAbrir, chTroca, chTodos, chSalvar, psEnviar, idNova, idTarefa, copiar, visModo, visMais, visOutra, visEscolher, visAgendar, visSalvarAg, visRegistrar, visSalvarReg, visPular, visCancelar, reModo, reAbrir, reMenu, reAgendar, reSalvarAg, reRegistrar, reSalvarReg, reCancelar, reAssunto, reTirar, reTarefa, reResumo, suLigar, suBuscar, suFalei, suSalvar, abModo, abMais, abAbrir, abFicha, abFichaOk, abNada, abLinha, abLinhaOk, abConferir, seTroca, sair, voltar, raiz: p => { pilha = []; if (p === 'ficha' && atual === 'ficha') fLimpa(); if (p === 'oracao' && atual === 'oracao' && dentro()) { abrir(p, true); return oraModo('lista'); } abrir(p, true); }, digital, pin: () => telaCriarPin(con, true) };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ac]'); if (!b || b.disabled || !K || $('tranca').classList.contains('on')) return;
   if (b.id === 'fundo' && e.target !== b) return;
